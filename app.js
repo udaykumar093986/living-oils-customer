@@ -21,8 +21,6 @@ const PRESET_IMAGES = [
   { label: "Oil Bottle", src: "assets/oil-bottle.svg" }
 ];
 
-const ADMIN_PWD_KEY = "living_oils_admin_pwd";
-const ADMIN_SESSION_KEY = "living_oils_admin_session";
 
 // The catalog lives in Firebase Realtime Database; defaults are shown until it responds or if it is empty.
 let products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
@@ -392,20 +390,28 @@ document.querySelector("#customerDetailsForm").addEventListener("submit", async 
  * ======================================================== */
 
 function getAdminPassword() {
-  return localStorage.getItem(ADMIN_PWD_KEY) || "admin123";
+  return "";
 }
 
+let adminSignedIn = false;
+
 function isAdminLoggedIn() {
-  return sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
+  return adminSignedIn;
 }
 
 function setAdminLoggedIn(status) {
-  if (status) {
-    sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
-  } else {
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
-  }
+  adminSignedIn = !!status;
   renderProducts();
+}
+
+// Firebase Auth keeps the admin signed in across reloads and signs them out on logout.
+function watchAdminAuth() {
+  if (typeof firebaseAuth === "undefined" || !firebaseAuth) return;
+  firebaseAuth.onAuthStateChanged(user => {
+    adminSignedIn = !!user;
+    renderProducts();
+    if (!user) closeAdminManageModal();
+  });
 }
 
 async function saveProductsToSystem(updatedProducts) {
@@ -521,16 +527,23 @@ if (toggleAdminPwdBtn) {
 
 // Admin Login Form Submission
 if (adminLoginForm) {
-  adminLoginForm.addEventListener("submit", e => {
+  adminLoginForm.addEventListener("submit", async e => {
     e.preventDefault();
-    const entered = adminPasswordInput.value.trim();
-    if (entered === getAdminPassword()) {
-      setAdminLoggedIn(true);
+    const email = document.querySelector("#adminEmailInput").value.trim();
+    const entered = adminPasswordInput.value;
+    if (!firebaseAuth) {
+      adminLoginError.textContent = "Sign-in is unavailable. Check your connection.";
+      adminLoginError.style.display = "block";
+      return;
+    }
+    try {
+      await firebaseAuth.signInWithEmailAndPassword(email, entered);
+      adminLoginError.style.display = "none";
       closeAdminLoginModal();
       openAdminManageModal();
       showToast("Welcome, Admin! 🔓");
-    } else {
-      adminLoginError.textContent = "Incorrect password. Please try again.";
+    } catch (err) {
+      adminLoginError.textContent = "Incorrect email or password. Please try again.";
       adminLoginError.style.display = "block";
       adminPasswordInput.select();
     }
@@ -539,7 +552,8 @@ if (adminLoginForm) {
 
 // Admin Logout
 if (adminLogoutBtn) {
-  adminLogoutBtn.addEventListener("click", () => {
+  adminLogoutBtn.addEventListener("click", async () => {
+    try { await firebaseAuth?.signOut(); } catch (err) { console.error(err); }
     setAdminLoggedIn(false);
     closeAdminManageModal();
     showToast("Logged out of Admin.");
@@ -798,23 +812,25 @@ if (adminAddProductForm) {
 
 // Settings: Change Password
 if (adminChangePasswordForm) {
-  adminChangePasswordForm.addEventListener("submit", e => {
+  adminChangePasswordForm.addEventListener("submit", async e => {
     e.preventDefault();
-    const cur = document.querySelector("#currentAdminPwd").value.trim();
-    const nxt = document.querySelector("#newAdminPwd").value.trim();
-
-    if (cur !== getAdminPassword()) {
-      alert("Current password is incorrect.");
+    const cur = document.querySelector("#currentAdminPwd").value;
+    const nxt = document.querySelector("#newAdminPwd").value;
+    const user = firebaseAuth?.currentUser;
+    if (!user) { alert("Please sign in again."); return; }
+    if (nxt.length < 8) {
+      alert("New password must be at least 8 characters.");
       return;
     }
-    if (nxt.length < 4) {
-      alert("New password must be at least 4 characters.");
-      return;
+    try {
+      const cred = firebase.auth.EmailAuthProvider.credential(user.email, cur);
+      await user.reauthenticateWithCredential(cred);
+      await user.updatePassword(nxt);
+      adminChangePasswordForm.reset();
+      showToast("Admin password updated successfully! 🔑");
+    } catch (err) {
+      alert("Could not update password. Check your current password.");
     }
-
-    localStorage.setItem(ADMIN_PWD_KEY, nxt);
-    adminChangePasswordForm.reset();
-    showToast("Admin password updated successfully! 🔑");
   });
 }
 
@@ -855,7 +871,10 @@ function subscribeToProducts() {
     if (adminManageModal?.getAttribute("aria-hidden") === "false" && !editing) renderAdminProductList();
   }, err => console.warn("Could not read products from Firebase:", err));
 }
-window.addEventListener("DOMContentLoaded", subscribeToProducts);
+window.addEventListener("DOMContentLoaded", () => {
+  subscribeToProducts();
+  watchAdminAuth();
+});
 
 // Initialize Storefront
 renderProducts();

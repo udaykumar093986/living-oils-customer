@@ -1,4 +1,4 @@
-const CACHE = "living-oils-customer-v29";
+const CACHE = "living-oils-customer-v30";
 const ASSETS = [
   "./",
   "./index.html",

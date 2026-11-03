@@ -123,9 +123,11 @@
       </div>
       <button id="closeAdminLoginModal" class="icon-btn" type="button" aria-label="Close login modal">×</button>
     </div>
-    <p class="customer-modal-note">Enter your admin password to manage products, pack sizes, and prices.</p>
+    <p class="customer-modal-note">Sign in with your admin account to manage products, pack sizes, and prices.</p>
     <form id="adminLoginForm">
-      <label for="adminPasswordInput">Password</label>
+      <label for="adminEmailInput">Email</label>
+      <input id="adminEmailInput" name="email" type="email" autocomplete="username" placeholder="Admin email" required>
+      <label for="adminPasswordInput" style="margin-top: 10px; display: block;">Password</label>
       <div style="position: relative;">
         <input id="adminPasswordInput" name="password" type="password" autocomplete="current-password" placeholder="Enter admin password" required style="padding-right: 42px;">
         <button type="button" id="toggleAdminPwdBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; cursor: pointer; font-size: 16px; color: var(--muted);" aria-label="Toggle password visibility">👁️</button>
@@ -250,7 +252,7 @@
             <label for="currentAdminPwd">Current Password</label>
             <input type="password" id="currentAdminPwd" required placeholder="Current password">
             <label for="newAdminPwd">New Password</label>
-            <input type="password" id="newAdminPwd" minlength="4" required placeholder="New password (min 4 characters)">
+            <input type="password" id="newAdminPwd" minlength="8" required placeholder="New password (min 8 characters)">
             <button type="submit" class="add-btn" style="margin-top: 4px; align-self: flex-start;">Update Password</button>
           </form>
         </div>
@@ -266,6 +268,7 @@
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body></html>
