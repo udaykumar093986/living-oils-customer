@@ -21,26 +21,18 @@ const PRESET_IMAGES = [
   { label: "Oil Bottle", src: "assets/oil-bottle.svg" }
 ];
 
-const STORAGE_PRODUCTS_KEY = "living_oils_products";
 const ADMIN_PWD_KEY = "living_oils_admin_pwd";
 const ADMIN_SESSION_KEY = "living_oils_admin_session";
 
-function loadStoredProducts() {
-  try {
-    const raw = localStorage.getItem(STORAGE_PRODUCTS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch (e) {
-    console.warn("Could not read stored products:", e);
-  }
-  return JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-}
+// The catalog lives in Firebase Realtime Database; defaults are shown until it responds or if it is empty.
+let products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+let catalogLoaded = false;
 
-let products = loadStoredProducts();
+// Firebase may return arrays as objects; normalise to a clean product list.
+function normalizeProducts(data) {
+  const list = Array.isArray(data) ? data : Object.values(data || {});
+  return list.filter(p => p && p.id && p.en && p.prices && typeof p.prices === "object");
+}
 const cart = {};
 
 const packLabel = ml => ml === 1000 ? "1 litre" : (ml >= 1000 && ml % 1000 === 0 ? `${ml/1000} litre` : `${ml} ml`);
@@ -50,14 +42,29 @@ const grid = document.querySelector("#productGrid");
 const search = document.querySelector("#searchInput");
 const navCount = document.querySelector("#navCount");
 const headerCartCount = document.querySelector("#headerCartCount");
-let filter = "all", toastTimer;
+let filter = "all", sortMode = "featured", toastTimer;
+const startingPrice = p => {
+  const values = Object.values(p.prices).filter(v => v > 0);
+  return values.length ? Math.min(...values) : Infinity;
+};
 
 const money = n => n == null ? "Price on request" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
 
 function renderProducts() {
   const q = search.value.trim().toLowerCase();
-  const shown = products.filter(p => (filter !== "popular" || p.popular) && (!q || (p.name + " " + p.en).toLowerCase().includes(q)));
-  
+  const shown = products.filter(p => (filter !== "popular" || p.popular) && (!q || (p.name + " " + p.en + " " + (p.desc || "")).toLowerCase().includes(q)));
+  const clearBtn = document.querySelector("#searchClear");
+  if (clearBtn) clearBtn.hidden = !search.value;
+  const sorters = {
+    "price-asc": (a, b) => startingPrice(a) - startingPrice(b),
+    "price-desc": (a, b) => startingPrice(b) - startingPrice(a),
+    "name-asc": (a, b) => a.en.localeCompare(b.en),
+    "name-desc": (a, b) => b.en.localeCompare(a.en)
+  };
+  if (sorters[sortMode]) shown.sort(sorters[sortMode]);
+  const countEl = document.querySelector("#resultCount");
+  if (countEl) countEl.textContent = `Showing ${shown.length} ${shown.length === 1 ? "oil" : "oils"}`;
+
   grid.innerHTML = shown.map(p => {
     const sizes = Object.keys(p.prices).map(Number).sort((a, b) => a - b);
     const smallestPrice = sizes.length ? Math.min(...Object.values(p.prices)) : 0;
@@ -73,11 +80,12 @@ function renderProducts() {
 
     return `<article class="product-card">
       <div class="product-art">
-        <img class="product-image-contain" src="${p.image}" alt="${p.en}" loading="lazy">
+        <img class="product-image-contain" src="${p.image}" alt="${p.en}" loading="lazy" decoding="async">
       </div>
       <div class="product-info">
-        ${priceTag}
+        <span class="product-en">${p.en}</span>${p.popular ? '<span class="badge-popular badge-inline">★ Popular</span>' : ""}
         <h3 lang="te">${p.name}</h3>
+        ${priceTag}
         <p>${p.desc || ""}</p>
         <label class="size-label" for="size-${p.id}">Pack size</label>
         <select class="size-select" id="size-${p.id}" data-size="${p.id}" aria-label="Choose pack size for ${p.en}">
@@ -85,12 +93,12 @@ function renderProducts() {
         </select>
         <div class="product-bottom">
           <span class="unit">From ${money(smallestPrice)}</span>
-          <button class="add-btn" data-add="${p.id}">＋ Add to cart</button>
+          <button class="add-btn" type="button" data-add="${p.id}" aria-label="Add ${p.en} to cart">＋ Add to cart</button>
         </div>
         ${adminEditButton}
       </div>
     </article>`;
-  }).join("") || '<p>No oils found. Try another search.</p>';
+  }).join("") || '<p class="empty-state">No oils found. Try another search.</p>';
 }
 
 function showToast(t) {
@@ -130,8 +138,11 @@ function renderCart() {
   const total = entries.reduce((s, p) => s + (p.selectedPrice || 0) * p.qty, 0);
   const hasUnknownPrice = entries.some(p => p.selectedPrice == null);
   document.querySelector("#cartTotal").textContent = money(total) + (hasUnknownPrice ? " + items to confirm" : "");
-  if (navCount) navCount.textContent = count();
-  if (headerCartCount) headerCartCount.textContent = count();
+  const itemCount = count();
+  if (navCount) navCount.textContent = itemCount;
+  if (headerCartCount) headerCartCount.textContent = itemCount;
+  document.querySelector("#headerCart")?.setAttribute("aria-label", `View shopping cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`);
+  document.querySelector("#cartNav")?.setAttribute("aria-label", `View shopping cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`);
   document.querySelector("#checkoutBtn").disabled = !entries.length;
 }
 
@@ -230,11 +241,21 @@ document.querySelector("#filters").addEventListener("click", e => {
   const b = e.target.closest("[data-filter]");
   if (!b) return;
   filter = b.dataset.filter;
-  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".filter").forEach(x => {
+    const active = x === b;
+    x.classList.toggle("active", active);
+    x.setAttribute("aria-pressed", String(active));
+  });
   renderProducts();
 });
 
 search.addEventListener("input", renderProducts);
+document.querySelector("#searchClear")?.addEventListener("click", () => { search.value = ""; renderProducts(); search.focus(); });
+search.addEventListener("keydown", e => { if (e.key === "Escape" && search.value) { search.value = ""; renderProducts(); } });
+document.querySelector("#sortSelect")?.addEventListener("change", e => {
+  sortMode = e.target.value;
+  renderProducts();
+});
 if (document.querySelector("#cartNav")) document.querySelector("#cartNav").addEventListener("click", toggleCart);
 if (document.querySelector("#headerCart")) document.querySelector("#headerCart").addEventListener("click", toggleCart);
 document.querySelector("#closeCart").addEventListener("click", closeCart);
@@ -389,30 +410,22 @@ function setAdminLoggedIn(status) {
 
 async function saveProductsToSystem(updatedProducts) {
   products = updatedProducts;
-  try {
-    localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
-  } catch (e) {
-    console.error("Local storage product save error:", e);
-  }
-
-  if (typeof ordersChannel !== "undefined" && ordersChannel) {
-    try {
-      ordersChannel.postMessage({ type: "PRODUCTS_UPDATED", products });
-    } catch (e) {}
-  }
-
-  if (typeof isFirebaseReady !== "undefined" && isFirebaseReady && firebaseDb) {
-    try {
-      await firebaseDb.ref("products").set(products);
-      console.log("Products synced to Firebase Realtime Database.");
-    } catch (err) {
-      console.warn("Firebase products sync notice:", err);
-    }
-  }
-
   renderProducts();
   renderCart();
   renderAdminProductList();
+
+  if (typeof isFirebaseReady === "undefined" || !isFirebaseReady || !firebaseDb) {
+    showToast("Not connected to the database. Changes were not saved.");
+    return false;
+  }
+  try {
+    await firebaseDb.ref("products").set(products);
+    return true;
+  } catch (err) {
+    console.error("Could not save products to Firebase:", err);
+    showToast("Could not save changes. Check your connection and database rules.");
+    return false;
+  }
 }
 
 // Modals
@@ -816,34 +829,33 @@ if (resetProductsBtn) {
   });
 }
 
-// Cross-tab and Firebase synchronization
-if (typeof ordersChannel !== "undefined" && ordersChannel) {
-  ordersChannel.addEventListener("message", e => {
-    if (e.data && e.data.type === "PRODUCTS_UPDATED" && Array.isArray(e.data.products)) {
-      products = e.data.products;
-      renderProducts();
-      renderCart();
-      if (adminManageModal?.getAttribute("aria-hidden") === "false") {
-        renderAdminProductList();
-      }
+// Live catalog: every visitor sees admin changes instantly, on any device.
+function subscribeToProducts() {
+  if (typeof isFirebaseReady === "undefined" || !isFirebaseReady || !firebaseDb) return;
+  firebaseDb.ref("products").on("value", snap => {
+    const data = snap.val();
+    catalogLoaded = true;
+    if (data) {
+      const list = normalizeProducts(data);
+      if (list.length) products = list;
     }
-  });
-}
 
-function checkFirebaseProducts() {
-  if (typeof firebaseDb !== "undefined" && firebaseDb && typeof isFirebaseReady !== "undefined" && isFirebaseReady) {
-    firebaseDb.ref("products").once("value").then(snap => {
-      const data = snap.val();
-      if (data && Array.isArray(data) && data.length > 0) {
-        products = data;
-        localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
-        renderProducts();
-        renderCart();
+    const selectedSizes = {};
+    grid.querySelectorAll("[data-size]").forEach(s => { selectedSizes[s.dataset.size] = s.value; });
+    renderProducts();
+    Object.entries(selectedSizes).forEach(([id, value]) => {
+      const sel = grid.querySelector(`[data-size="${id}"]`);
+      if (sel && [...sel.options].some(o => o.value === value)) {
+        sel.value = value;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }).catch(e => console.warn("Firebase products read notice:", e));
-  }
+    });
+    renderCart();
+    const editing = adminProductListEl?.contains(document.activeElement);
+    if (adminManageModal?.getAttribute("aria-hidden") === "false" && !editing) renderAdminProductList();
+  }, err => console.warn("Could not read products from Firebase:", err));
 }
-setTimeout(checkFirebaseProducts, 1200);
+window.addEventListener("DOMContentLoaded", subscribeToProducts);
 
 // Initialize Storefront
 renderProducts();

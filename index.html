@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#118c80"><meta name="description" content="Shop quality cold-pressed oils from Living Oils.">
+<meta name="theme-color" content="#118c80"><meta name="description" content="Explore Living Oils' cold-pressed cooking oils. Choose a pack size and order directly from our Nellore store.">
+<meta property="og:type" content="website"><meta property="og:title" content="Living Oils | Pure Oils"><meta property="og:description" content="Explore cold-pressed cooking oils from Living Oils, Nellore.">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg">
 <link rel="stylesheet" href="styles.css"><title>Living Oils | Pure Oils</title>
 </head>
@@ -23,26 +24,38 @@
     <button class="header-cart" id="headerCart" aria-label="View shopping cart">
       <span class="cart-glyph">🛒</span>
       <span class="cart-text">Cart</span>
-      <b id="headerCartCount">0</b>
+      <b id="headerCartCount" aria-live="polite" aria-atomic="true">0</b>
     </button>
   </div>
 </header>
 <section class="hero-banner" id="banner">
   <a href="#products" class="hero-banner-link" aria-label="Living Oils - Shop oils">
-    <img src="assets/banner.png" alt="Living Oils - Pure by Nature, Blessed by Grace. Cold-pressed cooking oils" class="hero-banner-img">
+    <img src="assets/banner.png" alt="Living Oils - Pure by Nature, Blessed by Grace. Cold-pressed cooking oils" class="hero-banner-img" width="2172" height="724" fetchpriority="high">
   </a>
 </section>
-<main>
-  <div class="section-head" id="products"><div><span class="eyebrow">OUR COLLECTION</span><h2>Choose your oil</h2></div><label class="search"><span>⌕</span><input id="searchInput" placeholder="Search oils..." aria-label="Search products"></label></div>
-  <div class="filters" id="filters"><button class="filter active" data-filter="all">All products</button><button class="filter" data-filter="popular">Popular</button></div>
-  <div class="product-grid" id="productGrid"></div>
+<main aria-labelledby="productsTitle">
+  <div class="section-head" id="products"><div><span class="eyebrow">OUR COLLECTION</span><h2 id="productsTitle">Choose your oil</h2></div><label class="search search-pro"><svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="searchInput" type="search" placeholder="Search by oil name or Telugu name" aria-label="Search products" autocomplete="off"><button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button></label></div>
+  <div class="toolbar">
+    <div class="filters" id="filters" aria-label="Filter products"><button class="filter active" data-filter="all" type="button" aria-pressed="true">All products</button><button class="filter" data-filter="popular" type="button" aria-pressed="false">Popular</button></div>
+    <label class="sort-box" for="sortSelect"><span>Sort by</span>
+      <select id="sortSelect">
+        <option value="featured">Featured</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+        <option value="name-asc">Name: A to Z</option>
+        <option value="name-desc">Name: Z to A</option>
+      </select>
+    </label>
+  </div>
+  <p class="result-count" id="resultCount" aria-live="polite"></p>
+  <div class="product-grid" id="productGrid" aria-live="polite"></div>
 </main>
 <section class="promise"><div class="promise-icon">✦</div><div><h3>Carefully selected. Simply better.</h3><p>Choose your favourites and place your order directly online.</p></div></section>
 <section class="store-showcase" id="our-store">
   <div class="store-photo"><img src="assets/living-oils-store.jpg" alt="Living Oils shop, oil products and wood-pressing equipment" loading="lazy"></div>
   <div class="store-copy"><span class="eyebrow">VISIT LIVING OILS</span><h2>From our store to your home.</h2><p>Explore our cold-pressed oils and place your order directly through our store.</p><a class="primary-btn store-cta" href="#products">Shop oils online <span>↓</span></a></div>
 </section>
-<footer id="contact"><img src="assets/living-oils-logo.jpg" alt="Living Oils logo" class="footer-logo"><div><strong>Living Oils</strong><p>25/13/88, BV Nagar, Nellore</p><p>Phone: +91 96762 74545</p></div><a class="footer-link" href="#products">Browse oils ↑</a></footer>
+<footer id="contact"><img src="assets/living-oils-logo.jpg" alt="Living Oils logo" class="footer-logo" loading="lazy"><div><strong>Living Oils</strong><p>25/13/88, BV Nagar, Nellore</p><p>Phone: <a href="tel:+919676274545">+91 96762 74545</a></p></div><a class="footer-link" href="#products">Browse oils ↑</a></footer>
 <nav class="bottom-nav" aria-label="Mobile Navigation">
   <a href="#products" class="bottom-nav-btn nav-btn-products">
     <span class="nav-icon">▦</span>
@@ -51,7 +64,7 @@
   <button id="cartNav" class="bottom-nav-btn nav-btn-cart" type="button" aria-label="View shopping cart">
     <span class="nav-icon">🛒</span>
     <span class="nav-label">Cart</span>
-    <b id="navCount" class="nav-badge">0</b>
+    <b id="navCount" class="nav-badge" aria-live="polite" aria-atomic="true">0</b>
   </button>
   <a href="#contact" class="bottom-nav-btn nav-btn-contact">
     <span class="nav-icon">📞</span>
