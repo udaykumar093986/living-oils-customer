@@ -316,3 +316,31 @@ button:focus-visible,a:focus-visible,.footer-link:focus-visible{
 
 /* Blue cart (mobile) */
 @media(max-width:899px){.header-cart{background:linear-gradient(135deg,#0b4f9e,#1976d2)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 12px rgba(11,79,158,.3)}.header-cart b{background:#fff!important;color:#0b4f9e!important}.bottom-nav .nav-btn-cart{background:linear-gradient(135deg,#0b4f9e,#1976d2)!important;color:#fff!important}.bottom-nav .nav-btn-cart .nav-badge{background:#fff!important;color:#0b4f9e!important}}
+
+/* UI refresh */
+body{background:linear-gradient(180deg,#f4f8fc 0,#fffdf8 420px)}.product-info .badge-inline{align-self:flex-start;margin:2px 0 8px}.product-card{border:1px solid #e3ecf4;box-shadow:0 2px 10px rgba(11,79,158,.06)}.product-card:hover{box-shadow:0 14px 30px rgba(11,79,158,.14);border-color:#c8dcf0}.product-en{color:#0b4f9e}.section-head h2,.section-head .eyebrow{position:relative}.section-head .eyebrow{color:#0b4f9e}.section-head h2:after{content:'';display:block;width:46px;height:4px;border-radius:4px;margin-top:8px;background:linear-gradient(90deg,#0b4f9e,#f59f00)}.product-bottom .unit{font-weight:700;color:#4a5b6b}.promise{background:linear-gradient(135deg,#0b4f9e,#1976d2)!important;border:0!important;color:#fff;box-shadow:0 10px 26px rgba(11,79,158,.25)}.promise h3,.promise p{color:#fff!important}.promise p{opacity:.9}.promise-icon{background:rgba(255,255,255,.18)!important;color:#ffd666!important}.store-showcase{border-radius:22px;overflow:hidden;box-shadow:0 12px 30px rgba(15,40,70,.1);border:1px solid #e3ecf4}.store-photo img{border-radius:16px}.store-copy .eyebrow{color:#0b4f9e}.store-cta{background:linear-gradient(135deg,#0b4f9e,#1976d2)!important;box-shadow:0 8px 18px rgba(11,79,158,.3)}footer{background:#0a2a52!important;color:#dbe8f7!important;border-top:4px solid #f59f00}footer strong,footer p{color:#fff!important}footer p{opacity:.85}footer a,.footer-link{color:#ffd666!important;font-weight:700}.filter.active,.filters .active{background:#e6f0fb!important;border-color:#0b4f9e!important;color:#0b4f9e!important}.search-pro:focus-within{border-color:#0b4f9e;box-shadow:0 0 0 4px rgba(11,79,158,.14)}.search-pro .search-icon{color:#0b4f9e}
+/* Pages: tabs, about, contact */
+.page[hidden]{display:none!important}
+.tabs{display:none;justify-content:center;gap:6px;background:#fff;border-bottom:1px solid #e3ecf4;padding:0 16px}
+.tab-link{padding:14px 22px;font-weight:700;color:#4a5b6b;text-decoration:none;border-bottom:3px solid transparent;transition:.2s}
+.tab-link:hover{color:#0b4f9e}
+.tab-link.active{color:#0b4f9e;border-bottom-color:#0b4f9e}
+@media(min-width:901px){.tabs{display:flex}}
+.bottom-nav-btn.nav-btn-about{background:linear-gradient(135deg,#1f6f8b,#17566d)!important;color:#fff!important}.bottom-nav-btn.nav-btn-about .nav-label{color:#fff!important}
+.bottom-nav-btn.active{box-shadow:0 0 0 3px #f59f00!important}
+.page-hero{text-align:center;max-width:760px;margin:0 auto;padding:44px 20px 24px}
+.page-hero h1{font-size:clamp(26px,5vw,40px);color:#0a2a52;margin:8px 0}
+.page-hero p{color:#4a5b6b;font-size:16px;margin:0}
+#page-about .store-showcase,#page-about .info-grid,#page-contact .info-grid{max-width:1100px;margin-left:auto;margin-right:auto}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:24px 18px 40px}
+.info-card{background:#fff;border:1px solid #e3ecf4;border-radius:18px;padding:26px 22px;box-shadow:0 2px 10px rgba(11,79,158,.06);text-align:center}
+.info-card:hover{box-shadow:0 14px 30px rgba(11,79,158,.14)}
+.info-icon{width:56px;height:56px;border-radius:50%;background:#e6f0fb;display:grid;place-items:center;font-size:26px;margin:0 auto 12px}
+.info-card h3{margin:0 0 8px;color:#0a2a52}
+.info-card p{margin:0 0 12px;color:#4a5b6b;line-height:1.5}
+.info-card a{color:#0b4f9e;font-weight:700;text-decoration:none}
+.info-link{display:inline-block}
+#page-about .store-showcase{margin-top:8px}
+.map-section{max-width:1100px;margin:0 auto 40px;padding:0 18px}
+.map-section iframe{display:block;width:100%;height:380px;border:0;border-radius:18px;box-shadow:0 12px 30px rgba(15,40,70,.12)}
+@media(max-width:620px){.map-section iframe{height:300px}}

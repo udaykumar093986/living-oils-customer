@@ -28,6 +28,12 @@
     </button>
   </div>
 </header>
+<nav class="tabs" id="tabs" aria-label="Main navigation">
+  <a href="#products" class="tab-link" data-page="products">Products</a>
+  <a href="#about" class="tab-link" data-page="about">About</a>
+  <a href="#contact" class="tab-link" data-page="contact">Contact</a>
+</nav>
+<div class="page" id="page-products" data-page="products">
 <section class="hero-banner" id="banner">
   <a href="#products" class="hero-banner-link" aria-label="Living Oils - Shop oils">
     <img src="assets/banner.png" alt="Living Oils - Pure by Nature, Blessed by Grace. Cold-pressed cooking oils" class="hero-banner-img" width="2172" height="724" fetchpriority="high">
@@ -51,11 +57,29 @@
   <div class="product-grid" id="productGrid" aria-live="polite"></div>
 </main>
 <section class="promise"><div class="promise-icon">✦</div><div><h3>Carefully selected. Simply better.</h3><p>Choose your favourites and place your order directly online.</p></div></section>
-<section class="store-showcase" id="our-store">
-  <div class="store-photo"><img src="assets/living-oils-store.jpg" alt="Living Oils shop, oil products and wood-pressing equipment" loading="lazy"></div>
-  <div class="store-copy"><span class="eyebrow">VISIT LIVING OILS</span><h2>From our store to your home.</h2><p>Explore our cold-pressed oils and place your order directly through our store.</p><a class="primary-btn store-cta" href="#products">Shop oils online <span>↓</span></a></div>
-</section>
-<footer id="contact"><img src="assets/living-oils-logo.jpg" alt="Living Oils logo" class="footer-logo" loading="lazy"><div><strong>Living Oils</strong><p>25/13/88, BV Nagar, Nellore</p><p>Phone: <a href="tel:+919676274545">+91 96762 74545</a></p></div><a class="footer-link" href="#products">Browse oils ↑</a></footer>
+</div>
+<div class="page" id="page-about" data-page="about" hidden>
+  <section class="page-hero"><span class="eyebrow">ABOUT US</span><h1>Pure by Nature. Blessed by Grace.</h1><p>Traditional cold-pressed oils from Nellore, made the way our grandparents did.</p></section>
+  <section class="store-showcase" id="our-store">
+    <div class="store-photo"><img src="assets/living-oils-store.jpg" alt="Living Oils shop, oil products and wood-pressing equipment" loading="lazy"></div>
+    <div class="store-copy"><span class="eyebrow">OUR STORY</span><h2>From our store to your home.</h2><p>Living Oils brings you cold-pressed oils extracted slowly in wooden presses, so the natural aroma, flavour and nutrients stay intact. No chemicals, no refining, no shortcuts.</p><a class="primary-btn store-cta" href="#products">Shop oils online <span>→</span></a></div>
+  </section>
+  <section class="info-grid">
+    <article class="info-card"><div class="info-icon">🌿</div><h3>100% Natural</h3><p>Made from carefully selected seeds and nuts with no additives or preservatives.</p></article>
+    <article class="info-card"><div class="info-icon">🪵</div><h3>Wood-pressed</h3><p>Slow cold-pressing at low temperature keeps the goodness of every seed.</p></article>
+    <article class="info-card"><div class="info-icon">🚚</div><h3>Direct ordering</h3><p>Choose your oils online and we confirm your order directly with you.</p></article>
+  </section>
+</div>
+<div class="page" id="page-contact" data-page="contact" hidden>
+  <section class="page-hero"><span class="eyebrow">CONTACT US</span><h1>We'd love to hear from you</h1><p>Questions about our oils or your order? Reach out any time.</p></section>
+  <section class="info-grid">
+    <article class="info-card"><div class="info-icon">📍</div><h3>Visit us</h3><p>25/13/88, BV Nagar,<br>Nellore, Andhra Pradesh</p><a class="info-link" target="_blank" rel="noopener" href="https://maps.app.goo.gl/Wfy4GggXEfbTN1qE8">Open in Maps →</a></article>
+    <article class="info-card"><div class="info-icon">📞</div><h3>Call us</h3><p><a href="tel:+919676274545">+91 96762 74545</a></p><a class="info-link" href="tel:+919676274545">Call now →</a></article>
+    <article class="info-card"><div class="info-icon">💬</div><h3>WhatsApp</h3><p>Chat with us to place or track your order.</p><a class="info-link" target="_blank" rel="noopener" href="https://wa.me/919676274545">Message us →</a></article>
+  </section>
+  <section class="map-section"><iframe title="Living Oils location on Google Maps" src="https://maps.google.com/maps?q=Living+Oils+Store@14.4254953,79.9703029&z=18&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></section>
+</div>
+<footer id="site-footer"><img src="assets/living-oils-logo.jpg" alt="Living Oils logo" class="footer-logo" loading="lazy"><div><strong>Living Oils</strong><p>25/13/88, BV Nagar, Nellore</p><p>Phone: <a href="tel:+919676274545">+91 96762 74545</a></p></div><a class="footer-link" href="#products">Browse oils ↑</a></footer>
 <nav class="bottom-nav" aria-label="Mobile Navigation">
   <a href="#products" class="bottom-nav-btn nav-btn-products">
     <span class="nav-icon">▦</span>
@@ -66,6 +90,10 @@
     <span class="nav-label">Cart</span>
     <b id="navCount" class="nav-badge" aria-live="polite" aria-atomic="true">0</b>
   </button>
+  <a href="#about" class="bottom-nav-btn nav-btn-about">
+    <span class="nav-icon">ℹ️</span>
+    <span class="nav-label">About</span>
+  </a>
   <a href="#contact" class="bottom-nav-btn nav-btn-contact">
     <span class="nav-icon">📞</span>
     <span class="nav-label">Contact</span>

@@ -465,7 +465,7 @@ function openAdminLoginModal() {
   adminLoginError.style.display = "none";
   adminPasswordInput.value = "";
   adminLoginModal.setAttribute("aria-hidden", "false");
-  setTimeout(() => adminPasswordInput.focus(), 50);
+  setTimeout(() => document.querySelector("#adminEmailInput")?.focus(), 50);
 }
 
 function closeAdminLoginModal() {
@@ -871,7 +871,25 @@ function subscribeToProducts() {
     if (adminManageModal?.getAttribute("aria-hidden") === "false" && !editing) renderAdminProductList();
   }, err => console.warn("Could not read products from Firebase:", err));
 }
+function showPage() {
+  const id = location.hash.replace("#", "");
+  const page = ["about", "contact"].includes(id) ? id : "products";
+  document.querySelectorAll(".page").forEach(p => { p.hidden = p.dataset.page !== page; });
+  document.querySelectorAll(".tab-link").forEach(a => {
+    const on = a.dataset.page === page;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".bottom-nav-btn").forEach(a => {
+    const h = a.getAttribute("href");
+    if (h) a.classList.toggle("active", h === "#" + page);
+  });
+  if (id === "products" || id === "about" || id === "contact" || !id) window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", showPage);
+
 window.addEventListener("DOMContentLoaded", () => {
+  showPage();
   subscribeToProducts();
   watchAdminAuth();
 });
