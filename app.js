@@ -12,19 +12,10 @@ const DEFAULT_PRODUCTS = [
  {id:"kuridi-coconut",name:"కురిడి కొబ్బరి నూనె",en:"Kuridi Coconut Oil",prices:{1000:780,500:400,250:250},popular:false,desc:"Traditional Kuridi coconut oil.",image:"assets/kuridi-coconut-photo.jpg"}
 ];
 
-const PRESET_IMAGES = [
-  { label: "Coconut", src: "assets/coconut-product.jpg" },
-  { label: "Groundnut", src: "assets/groundnut-product.jpg" },
-  { label: "Black Sesame", src: "assets/black-sesame-product.jpg" },
-  { label: "White Sesame", src: "assets/white-sesame-product.jpg" },
-  { label: "Sunflower", src: "assets/sunflower-product.jpg" },
-  { label: "Kuridi", src: "assets/kuridi-coconut-photo.jpg" },
-  { label: "Oil Bottle", src: "assets/oil-bottle.svg" }
-];
+// Products, prices and photos are managed in the admin app: admin.html (livingoils.in/#admin redirects there).
 
 const CATALOG_CACHE_KEY = "living_oils_catalog_v1";
 const CART_KEY = "living_oils_cart_v1";
-const LARGE_IMAGE_BYTES = 300 * 1024;
 
 /* ---------- Small helpers ---------- */
 
@@ -58,16 +49,6 @@ const startingPrice = p => {
   return values.length ? Math.min(...values) : Infinity;
 };
 const money = n => n == null ? "Price on request" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
-
-// Price lookup that the database rules use to check order prices (see database.rules.json).
-function buildPriceIndex(list) {
-  const index = {};
-  list.forEach(p => {
-    index[p.id] = {};
-    Object.entries(p.prices).forEach(([size, price]) => { if (price > 0) index[p.id]["ml" + Number(size)] = Number(price); });
-  });
-  return index;
-}
 
 /* ---------- Catalog state ---------- */
 
@@ -120,12 +101,6 @@ function renderProducts() {
     const defaultSize = defaultSizeOf(p);
     const priceTag = `<span class="price-tag price-tag-inline" data-card-price="${id}">${money(packPrice(p, defaultSize))} · ${productPackLabel(p, defaultSize)}</span>`;
 
-    const adminEditButton = isAdminLoggedIn() ? `
-      <div class="product-card-admin-bar">
-        <span style="font-size: 10.5px; color: var(--teal-dark); font-weight: 750;">Admin Mode</span>
-        <button type="button" class="quick-edit-price-btn" data-edit-product="${id}">✏️ Edit Price</button>
-      </div>` : "";
-
     return `<article class="product-card">
       <div class="product-art">
         <img class="product-image-contain" src="${escapeHtml(p.image)}" alt="${en}" loading="lazy" decoding="async" width="480" height="640">
@@ -142,7 +117,6 @@ function renderProducts() {
         <div class="product-bottom">
           <button class="add-btn" type="button" data-add="${id}" aria-label="Add ${en} to cart">＋ Add to cart</button>
         </div>
-        ${adminEditButton}
       </div>
     </article>`;
   }).join("") || '<p class="empty-state">No products found. Try another search.</p>';
@@ -261,18 +235,6 @@ grid.addEventListener("change", e => {
 });
 
 grid.addEventListener("click", e => {
-  const editBtn = e.target.closest("[data-edit-product]");
-  if (editBtn) {
-    openAdminManageModal();
-    switchAdminTab("prices");
-    const targetCard = [...document.querySelectorAll("[data-admin-card]")].find(el => el.dataset.adminCard === editBtn.dataset.editProduct);
-    if (targetCard) {
-      targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
-      targetCard.style.borderColor = "var(--teal)";
-    }
-    return;
-  }
-
   const b = e.target.closest("[data-add]");
   if (!b) return;
   const id = b.dataset.add;
@@ -509,453 +471,7 @@ customerForm.addEventListener("submit", async e => {
   }
 });
 
-/* ========================================================
- * ADMIN MANAGEMENT & AUTHENTICATION SYSTEM
- * Open it at https://www.livingoils.in/#admin
- * ======================================================== */
-
-let adminSignedIn = false;
-
-function isAdminLoggedIn() {
-  return adminSignedIn;
-}
-
-function setAdminLoggedIn(status) {
-  adminSignedIn = !!status;
-  renderProducts();
-}
-
-// Firebase Auth keeps the admin signed in across reloads and signs them out on logout.
-function watchAdminAuth() {
-  if (typeof firebaseAuth === "undefined" || !firebaseAuth) return;
-  firebaseAuth.onAuthStateChanged(user => {
-    adminSignedIn = !!user;
-    renderProducts();
-    if (!user) closeAdminManageModal();
-    else syncPriceIndex();
-  });
-}
-
-let priceIndexSynced = false;
-// Makes sure /priceIndex matches the catalog, so order price checks work (runs once per admin session).
-async function syncPriceIndex() {
-  if (priceIndexSynced || !adminSignedIn || !catalogFromServer || !firebaseDb) return;
-  try {
-    const snap = await firebaseDb.ref("priceIndex").once("value");
-    const wanted = buildPriceIndex(products);
-    if (JSON.stringify(snap.val()) !== JSON.stringify(wanted)) await firebaseDb.ref("priceIndex").set(wanted);
-    priceIndexSynced = true;
-  } catch (err) {
-    console.warn("Could not sync price index:", err);
-  }
-}
-
-async function saveProductsToSystem(updatedProducts) {
-  products = updatedProducts;
-  renderProducts();
-  renderCart();
-  renderAdminProductList();
-
-  if (typeof isFirebaseReady === "undefined" || !isFirebaseReady || !firebaseDb) {
-    showToast("Not connected to the database. Changes were not saved.");
-    return false;
-  }
-  try {
-    // Products and the price lookup are written together so they never disagree.
-    await firebaseDb.ref().update({ products: products, priceIndex: buildPriceIndex(products) });
-    return true;
-  } catch (err) {
-    console.error("Could not save products to Firebase:", err);
-    showToast("Could not save changes. Check your connection and database rules.");
-    return false;
-  }
-}
-
-// Shrinks uploaded photos in the browser (max 600px, WebP/JPEG) so they don't slow down the store.
-function compressImage(file, maxSize = 600) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.naturalWidth * scale);
-      canvas.height = Math.round(img.naturalHeight * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      let data = canvas.toDataURL("image/webp", 0.8);
-      if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/jpeg", 0.82);
-      resolve(data);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read image")); };
-    img.src = url;
-  });
-}
-
-const formatBytes = n => n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
-
-// Modals
-const adminLoginModal = document.querySelector("#adminLoginModal");
-const adminManageModal = document.querySelector("#adminManageModal");
-const adminLoginForm = document.querySelector("#adminLoginForm");
-const adminPasswordInput = document.querySelector("#adminPasswordInput");
-const adminLoginError = document.querySelector("#adminLoginError");
-const toggleAdminPwdBtn = document.querySelector("#toggleAdminPwdBtn");
-const adminLogoutBtn = document.querySelector("#adminLogoutBtn");
-const adminProductListEl = document.querySelector("#adminProductList");
-const adminAddProductForm = document.querySelector("#adminAddProductForm");
-const presetPickerEl = document.querySelector("#presetPicker");
-const newProdFileInput = document.querySelector("#newProdFileInput");
-const uploadFileName = document.querySelector("#uploadFileName");
-const saveAllPricesBtn = document.querySelector("#saveAllPricesBtn");
-const resetProductsBtn = document.querySelector("#resetProductsBtn");
-const adminChangePasswordForm = document.querySelector("#adminChangePasswordForm");
-
-function openAdmin() {
-  if (isCartOpen()) closeCart();
-  if (isAdminLoggedIn()) openAdminManageModal();
-  else openAdminLoginModal();
-}
-
-function openAdminLoginModal() {
-  if (!adminLoginModal) return;
-  adminLoginError.style.display = "none";
-  adminPasswordInput.value = "";
-  adminLoginModal.setAttribute("aria-hidden", "false");
-  setTimeout(() => document.querySelector("#adminEmailInput")?.focus(), 50);
-}
-
-function leaveAdminHash() {
-  if (location.hash === "#admin") history.replaceState(null, "", "#products");
-}
-
-function closeAdminLoginModal() {
-  if (!adminLoginModal) return;
-  adminLoginModal.setAttribute("aria-hidden", "true");
-  leaveAdminHash();
-}
-
-function openAdminManageModal() {
-  if (!adminManageModal) return;
-  adminManageModal.setAttribute("aria-hidden", "false");
-  renderAdminProductList();
-  renderPresetPicker();
-}
-
-function closeAdminManageModal() {
-  if (!adminManageModal) return;
-  adminManageModal.setAttribute("aria-hidden", "true");
-  leaveAdminHash();
-}
-
-document.querySelector("#closeAdminLoginModal")?.addEventListener("click", closeAdminLoginModal);
-document.querySelector("#closeAdminManageModal")?.addEventListener("click", closeAdminManageModal);
-adminLoginModal?.addEventListener("click", e => { if (e.target.id === "adminLoginModal") closeAdminLoginModal(); });
-adminManageModal?.addEventListener("click", e => { if (e.target.id === "adminManageModal") closeAdminManageModal(); });
-
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    if (adminLoginModal?.getAttribute("aria-hidden") === "false") closeAdminLoginModal();
-    if (adminManageModal?.getAttribute("aria-hidden") === "false") closeAdminManageModal();
-  }
-});
-
-if (toggleAdminPwdBtn) {
-  toggleAdminPwdBtn.addEventListener("click", () => {
-    const isPassword = adminPasswordInput.type === "password";
-    adminPasswordInput.type = isPassword ? "text" : "password";
-    toggleAdminPwdBtn.textContent = isPassword ? "🙈" : "👁️";
-  });
-}
-
-if (adminLoginForm) {
-  adminLoginForm.addEventListener("submit", async e => {
-    e.preventDefault();
-    const email = document.querySelector("#adminEmailInput").value.trim();
-    const entered = adminPasswordInput.value;
-    if (!firebaseAuth) {
-      adminLoginError.textContent = "Sign-in is unavailable. Check your connection.";
-      adminLoginError.style.display = "block";
-      return;
-    }
-    try {
-      await firebaseAuth.signInWithEmailAndPassword(email, entered);
-      adminLoginError.style.display = "none";
-      adminLoginModal.setAttribute("aria-hidden", "true");
-      openAdminManageModal();
-      showToast("Welcome, Admin! 🔓");
-    } catch (err) {
-      adminLoginError.textContent = "Incorrect email or password. Please try again.";
-      adminLoginError.style.display = "block";
-      adminPasswordInput.select();
-    }
-  });
-}
-
-if (adminLogoutBtn) {
-  adminLogoutBtn.addEventListener("click", async () => {
-    try { await firebaseAuth?.signOut(); } catch (err) { console.error(err); }
-    priceIndexSynced = false;
-    setAdminLoggedIn(false);
-    closeAdminManageModal();
-    showToast("Logged out of Admin.");
-  });
-}
-
-function switchAdminTab(tabKey) {
-  document.querySelectorAll(".admin-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === tabKey));
-  document.querySelectorAll(".admin-tab-content").forEach(c => c.classList.remove("active"));
-  if (tabKey === "prices") {
-    document.querySelector("#tabContentPrices")?.classList.add("active");
-    renderAdminProductList();
-  } else if (tabKey === "add") {
-    document.querySelector("#tabContentAdd")?.classList.add("active");
-  } else if (tabKey === "settings") {
-    document.querySelector("#tabContentSettings")?.classList.add("active");
-  }
-}
-document.querySelectorAll(".admin-tab").forEach(tab => tab.addEventListener("click", () => switchAdminTab(tab.dataset.tab)));
-
-function renderPresetPicker() {
-  if (!presetPickerEl) return;
-  const currentVal = document.querySelector("#newProdImage")?.value;
-  presetPickerEl.innerHTML = PRESET_IMAGES.map(img => `
-    <button type="button" class="preset-thumb-btn ${currentVal === img.src ? "selected" : ""}" data-preset-src="${escapeHtml(img.src)}">
-      <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.label)}">
-      <span>${escapeHtml(img.label)}</span>
-    </button>
-  `).join("");
-
-  presetPickerEl.querySelectorAll(".preset-thumb-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      presetPickerEl.querySelectorAll(".preset-thumb-btn").forEach(b => b.classList.remove("selected"));
-      btn.classList.add("selected");
-      document.querySelector("#newProdImage").value = btn.dataset.presetSrc;
-      if (uploadFileName) uploadFileName.textContent = "";
-    });
-  });
-}
-
-if (newProdFileInput) {
-  newProdFileInput.addEventListener("change", async e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    try {
-      const data = await compressImage(file);
-      document.querySelector("#newProdImage").value = data;
-      if (uploadFileName) uploadFileName.textContent = `${file.name} (shrunk to ${formatBytes(data.length)})`;
-      presetPickerEl?.querySelectorAll(".preset-thumb-btn").forEach(b => b.classList.remove("selected"));
-    } catch (err) {
-      alert("Could not read that image. Please try a JPG or PNG photo.");
-    }
-  });
-}
-
-function renderAdminProductList() {
-  if (!adminProductListEl) return;
-
-  adminProductListEl.innerHTML = products.map(p => {
-    const id = escapeHtml(p.id);
-    const unit = unitOf(p);
-    const imageBytes = String(p.image || "").startsWith("data:") ? p.image.length : 0;
-    const heavyWarning = imageBytes > LARGE_IMAGE_BYTES
-      ? `<div class="admin-warning">⚠️ This photo is ${formatBytes(imageBytes)} and slows the store down for every visitor. Click “Replace photo” and upload it again: it will be shrunk automatically.</div>`
-      : "";
-    return `
-      <div class="admin-prod-card" data-admin-card="${id}">
-        <div class="admin-prod-head">
-          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.en)}" class="admin-prod-thumb">
-          <div class="admin-prod-titles">
-            <h4>${escapeHtml(p.name)} (${escapeHtml(p.en)})</h4>
-            <small>${escapeHtml(p.desc || "Cold-pressed natural oil.")}</small>
-          </div>
-          <button type="button" class="btn-danger" data-delete-prod="${id}" title="Remove product">🗑️ Delete</button>
-        </div>
-        ${heavyWarning}
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <span style="font-size: 11px; font-weight: 750; color: var(--teal-dark); text-transform: uppercase; letter-spacing: 0.5px;">Pack Prices:</span>
-          <label style="font-size:12px; font-weight:650; display:flex; align-items:center; gap:6px;">Sold by
-            <select data-unit-prod="${id}" class="admin-unit-select">
-              <option value="ml"${unit === "ml" ? " selected" : ""}>volume (ml / litre)</option>
-              <option value="g"${unit === "g" ? " selected" : ""}>weight (g / kg)</option>
-            </select>
-          </label>
-        </div>
-        <div class="admin-prices-row">
-          ${sizesOf(p).map(ml => `
-            <div class="admin-price-item">
-              <label>${packLabel(ml, unit)}</label>
-              <div class="rupee-input-wrapper">
-                <span class="rupee-sym">₹</span>
-                <input type="number" min="0" data-prod-id="${id}" data-prod-ml="${ml}" value="${p.prices[ml] ?? ""}" placeholder="Price">
-              </div>
-            </div>
-          `).join("")}
-        </div>
-        <div class="admin-prod-actions">
-          <label class="btn-subtle" style="cursor:pointer;">🖼️ Replace photo<input type="file" accept="image/*" data-photo-prod="${id}" hidden></label>
-          <button type="button" class="btn-subtle" data-add-size="${id}">＋ Add Pack Size</button>
-          <button type="button" class="btn-save-prod" data-save-prod="${id}">💾 Save Prices</button>
-        </div>
-      </div>
-    `;
-  }).join("") || '<p style="text-align:center; color:var(--muted); padding:20px;">No products found in store catalog.</p>';
-}
-
-function readPricesFromInputs(prodId) {
-  const newPrices = {};
-  adminProductListEl.querySelectorAll("input[data-prod-id]").forEach(inp => {
-    if (inp.dataset.prodId !== prodId) return;
-    const ml = Number(inp.dataset.prodMl);
-    const val = Number(inp.value.trim());
-    if (ml && val > 0) newPrices[ml] = val;
-  });
-  return newPrices;
-}
-function readUnitFromInput(prodId) {
-  return [...adminProductListEl.querySelectorAll("[data-unit-prod]")].find(s => s.dataset.unitProd === prodId)?.value;
-}
-
-// One delegated listener for every admin product card button.
-adminProductListEl?.addEventListener("click", e => {
-  const saveBtn = e.target.closest("[data-save-prod]");
-  if (saveBtn) {
-    const prodId = saveBtn.dataset.saveProd;
-    const product = products.find(item => item.id === prodId);
-    if (!product) return;
-    const newPrices = readPricesFromInputs(prodId);
-    if (!Object.keys(newPrices).length) {
-      showToast("Please enter at least one valid price.");
-      return;
-    }
-    product.prices = newPrices;
-    product.unit = readUnitFromInput(prodId) || unitOf(product);
-    saveProductsToSystem(products).then(ok => { if (ok) showToast(`Prices updated for ${product.en}! 💰`); });
-    return;
-  }
-
-  const sizeBtn = e.target.closest("[data-add-size]");
-  if (sizeBtn) {
-    const product = products.find(item => item.id === sizeBtn.dataset.addSize);
-    if (!product) return;
-    const unit = unitOf(product);
-    const inputSize = prompt(`Enter pack size in ${unit} (e.g. 200, 750, 2000, 5000):`, "200");
-    if (!inputSize) return;
-    const ml = Number(inputSize);
-    if (!ml || ml <= 0) { alert(`Please enter a valid positive number for pack size in ${unit}.`); return; }
-    if (product.prices[ml]) { alert("This pack size already exists."); return; }
-    const inputPrice = prompt(`Enter price in ₹ for ${packLabel(ml, unit)}:`, "100");
-    if (!inputPrice) return;
-    const price = Number(inputPrice);
-    if (!price || price <= 0) { alert("Please enter a valid price in ₹."); return; }
-    product.prices[ml] = price;
-    saveProductsToSystem(products).then(ok => { if (ok) showToast(`Added ${packLabel(ml, unit)} size to ${product.en}`); });
-    return;
-  }
-
-  const delBtn = e.target.closest("[data-delete-prod]");
-  if (delBtn) {
-    const product = products.find(item => item.id === delBtn.dataset.deleteProd);
-    if (!product) return;
-    if (confirm(`Are you sure you want to delete "${product.en}" from the store catalog?`)) {
-      products = products.filter(item => item.id !== product.id);
-      saveProductsToSystem(products).then(ok => { if (ok) showToast(`Deleted ${product.en} from store.`); });
-    }
-  }
-});
-
-adminProductListEl?.addEventListener("change", async e => {
-  const input = e.target.closest("[data-photo-prod]");
-  if (!input) return;
-  const file = input.files && input.files[0];
-  const product = products.find(item => item.id === input.dataset.photoProd);
-  if (!file || !product) return;
-  try {
-    product.image = await compressImage(file);
-    const ok = await saveProductsToSystem(products);
-    if (ok) showToast(`New photo saved for ${product.en} (${formatBytes(product.image.length)}).`);
-  } catch (err) {
-    alert("Could not read that image. Please try a JPG or PNG photo.");
-  }
-});
-
-if (saveAllPricesBtn) {
-  saveAllPricesBtn.addEventListener("click", () => {
-    products.forEach(p => {
-      const newPrices = readPricesFromInputs(p.id);
-      if (Object.keys(newPrices).length > 0) p.prices = newPrices;
-      p.unit = readUnitFromInput(p.id) || unitOf(p);
-    });
-    saveProductsToSystem(products).then(ok => { if (ok) showToast("All product prices updated successfully! 💾"); });
-  });
-}
-
-if (adminAddProductForm) {
-  adminAddProductForm.addEventListener("submit", e => {
-    e.preventDefault();
-    const en = document.querySelector("#newProdEn").value.trim();
-    const name = document.querySelector("#newProdName").value.trim();
-    const desc = document.querySelector("#newProdDesc").value.trim();
-    const imgUrl = document.querySelector("#newProdImage").value.trim() || "assets/oil-bottle.svg";
-    const popular = document.querySelector("#newProdPopular").checked;
-    const unit = document.querySelector("#newProdUnit")?.value === "g" ? "g" : "ml";
-
-    const prices = {};
-    [1000, 500, 250].forEach(size => {
-      const v = Number(document.querySelector(`#newPrice${size}`).value.trim());
-      if (v > 0) prices[size] = v;
-    });
-    if (!Object.keys(prices).length) {
-      alert("Please enter a valid price for at least one pack size.");
-      return;
-    }
-
-    const id = en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") + "-" + Math.floor(100 + Math.random() * 900);
-    products.push({ id, name, en, desc: desc || `Living Oils ${en.toLowerCase()}.`, image: imgUrl, prices, popular, unit });
-    saveProductsToSystem(products).then(ok => { if (ok) showToast(`✨ ${en} added to store catalog!`); });
-
-    adminAddProductForm.reset();
-    if (uploadFileName) uploadFileName.textContent = "";
-    document.querySelector("#newProdImage").value = "assets/coconut-product.jpg";
-    switchAdminTab("prices");
-  });
-}
-
-if (adminChangePasswordForm) {
-  adminChangePasswordForm.addEventListener("submit", async e => {
-    e.preventDefault();
-    const cur = document.querySelector("#currentAdminPwd").value;
-    const nxt = document.querySelector("#newAdminPwd").value;
-    const user = firebaseAuth?.currentUser;
-    if (!user) { alert("Please sign in again."); return; }
-    if (nxt.length < 8) { alert("New password must be at least 8 characters."); return; }
-    try {
-      const cred = firebase.auth.EmailAuthProvider.credential(user.email, cur);
-      await user.reauthenticateWithCredential(cred);
-      await user.updatePassword(nxt);
-      adminChangePasswordForm.reset();
-      showToast("Admin password updated successfully! 🔑");
-    } catch (err) {
-      alert("Could not update password. Check your current password.");
-    }
-  });
-}
-
-if (resetProductsBtn) {
-  resetProductsBtn.addEventListener("click", () => {
-    if (confirm("Reset the product catalog to the original 6 default products? Custom products will be removed.")) {
-      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-      saveProductsToSystem(products).then(ok => { if (ok) showToast("Store catalog reset to default products. ↺"); });
-    }
-  });
-}
-
 /* ---------- Live catalog ---------- */
-
-let catalogFromServer = false;
 
 function applyCatalog(list) {
   products = list;
@@ -972,8 +488,6 @@ function applyCatalog(list) {
   });
   renderCart();
   updateProductSchema();
-  const editing = adminProductListEl?.contains(document.activeElement);
-  if (adminManageModal?.getAttribute("aria-hidden") === "false" && !editing) renderAdminProductList();
 }
 
 // Every visitor sees admin changes instantly, on any device.
@@ -986,10 +500,8 @@ function subscribeToProducts() {
   }
   firebaseDb.ref("products").on("value", snap => {
     const list = normalizeProducts(snap.val());
-    catalogFromServer = true;
     if (list.length) storageSet(CATALOG_CACHE_KEY, list);
     applyCatalog(list.length ? list : products);
-    syncPriceIndex();
   }, err => {
     console.warn("Could not read products from Firebase:", err);
     if (!catalogReady) applyCatalog(products);
@@ -1002,7 +514,7 @@ const PAGES = ["about", "contact", "privacy"];
 
 function showPage() {
   const id = location.hash.replace("#", "");
-  if (id === "admin") { openAdmin(); }
+  if (id === "admin") { location.replace("admin.html"); return; }
   const page = PAGES.includes(id) ? id : "products";
   document.querySelectorAll(".page").forEach(p => { p.hidden = p.dataset.page !== page; });
   document.querySelectorAll(".tab-link").forEach(a => {
@@ -1016,7 +528,7 @@ function showPage() {
   });
   if (id === "shop" || id === "faq") {
     document.querySelector(id === "shop" ? "#products" : "#faq")?.scrollIntoView({ behavior: "smooth" });
-  } else if (id !== "admin") {
+  } else {
     window.scrollTo({ top: 0 });
   }
 }
@@ -1025,7 +537,6 @@ window.addEventListener("hashchange", showPage);
 window.addEventListener("DOMContentLoaded", () => {
   showPage();
   subscribeToProducts();
-  watchAdminAuth();
 });
 
 // Initialize storefront

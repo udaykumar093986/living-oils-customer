@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Living Oils Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b4f9e">
+<link rel="manifest" href="admin-manifest.json">
+<link rel="icon" href="assets/admin-icon-192.png">
+<link rel="apple-touch-icon" href="assets/admin-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LO Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="styles.css?v=38">
+<link rel="stylesheet" href="admin.css?v=38">
+</head>
+<body class="admin-body">
+<header class="admin-top">
+  <div class="admin-brand">
+    <img src="assets/living-oils-logo.jpg" alt="" width="40" height="40">
+    <div><strong>Living Oils Admin</strong><small id="adminWho">Products &amp; prices</small></div>
+  </div>
+  <div class="admin-top-actions">
+    <button type="button" class="install-btn" id="installBtn" hidden>📲 Install app</button>
+    <button type="button" class="btn-subtle" id="adminLogoutBtn" hidden>🚪 Logout</button>
+  </div>
+</header>
+
+<main class="admin-shell">
+  <div id="adminNotice" class="admin-notice" hidden></div>
+
+  <section class="install-card" id="installCard" hidden>
+    <div class="install-card-icon"><img src="assets/admin-icon-192.png" alt="" width="52" height="52"></div>
+    <div class="install-card-text">
+      <strong>Install the admin app on this phone</strong>
+      <span>Open it from your home screen like any other app, with no browser bar.</span>
+    </div>
+    <button type="button" class="install-btn" id="installCardBtn">Install</button>
+  </section>
+
+  <!-- Sign in -->
+  <section class="admin-panel" id="loginView" hidden>
+    <span class="eyebrow">SECURE PORTAL</span>
+    <h1>Admin login</h1>
+    <p class="admin-muted">Sign in with your admin account to manage products, pack sizes and prices.</p>
+    <form id="adminLoginForm" class="admin-form">
+      <label for="adminEmailInput">Email</label>
+      <input id="adminEmailInput" name="email" type="email" autocomplete="username" placeholder="Admin email" required>
+      <label for="adminPasswordInput">Password</label>
+      <div class="pwd-wrap">
+        <input id="adminPasswordInput" name="password" type="password" autocomplete="current-password" placeholder="Enter admin password" required>
+        <button type="button" id="toggleAdminPwdBtn" aria-label="Show or hide password">👁️</button>
+      </div>
+      <div id="adminLoginError" class="admin-error" hidden></div>
+      <button class="checkout-btn" type="submit" style="justify-content:center;margin-top:8px;">Login <span>➔</span></button>
+    </form>
+  </section>
+
+  <section id="loadingView" class="admin-panel admin-loading">Loading…</section>
+
+  <!-- Signed in -->
+  <section id="appView" hidden>
+    <div class="admin-tabs" id="adminTabs">
+      <button class="admin-tab active" data-tab="prices" type="button">💰 Prices</button>
+      <button class="admin-tab" data-tab="add" type="button">➕ Add product</button>
+      <button class="admin-tab" data-tab="settings" type="button">⚙️ Settings</button>
+      <a class="admin-tab" href="./" target="_blank" rel="noopener">🛒 View shop</a>
+    </div>
+
+    <div class="admin-tab-content active" id="tabContentPrices">
+      <div class="admin-toolbar">
+        <span class="admin-muted">Edit pack prices below. Changes show on the shop immediately.</span>
+        <button type="button" id="saveAllPricesBtn" class="btn-save-prod">💾 Save All Prices</button>
+      </div>
+      <div id="adminProductList" class="admin-product-list"><p class="admin-muted">Loading products…</p></div>
+    </div>
+
+    <div class="admin-tab-content" id="tabContentAdd">
+      <form id="adminAddProductForm" class="admin-add-form admin-form">
+        <div class="form-row">
+          <div>
+            <label for="newProdEn">English Name *</label>
+            <input id="newProdEn" type="text" placeholder="e.g. Almond Oil" required>
+          </div>
+          <div>
+            <label for="newProdName">Telugu Name *</label>
+            <input id="newProdName" type="text" placeholder="e.g. బాదం నూనె" required>
+          </div>
+        </div>
+        <label for="newProdDesc">Description</label>
+        <textarea id="newProdDesc" rows="2" placeholder="e.g. 100% natural cold-pressed oil."></textarea>
+        <label for="newProdUnit">Sold by</label>
+        <select id="newProdUnit">
+          <option value="ml">Volume: ml / litre (oils)</option>
+          <option value="g">Weight: g / kg (honey, powders)</option>
+        </select>
+        <label>Pack Prices (₹) *</label>
+        <div class="admin-prices-grid">
+          <div class="price-input-box"><span class="size-tag">1 litre / 1 kg</span><div class="rupee-input-wrapper"><span class="rupee-sym">₹</span><input type="number" id="newPrice1000" min="1" placeholder="500" required></div></div>
+          <div class="price-input-box"><span class="size-tag">500 ml / 500 g</span><div class="rupee-input-wrapper"><span class="rupee-sym">₹</span><input type="number" id="newPrice500" min="1" placeholder="260"></div></div>
+          <div class="price-input-box"><span class="size-tag">250 ml / 250 g (optional)</span><div class="rupee-input-wrapper"><span class="rupee-sym">₹</span><input type="number" id="newPrice250" min="1" placeholder="140"></div></div>
+        </div>
+        <label>Product image</label>
+        <div class="image-preset-picker" id="presetPicker"></div>
+        <input id="newProdImage" type="text" placeholder="Or enter image URL (assets/... or https://...)" value="assets/coconut-product.jpg">
+        <div class="upload-row">
+          <label class="btn-subtle upload-label">📁 Upload photo<input type="file" id="newProdFileInput" accept="image/*" hidden></label>
+          <span id="uploadFileName" class="admin-muted"></span>
+        </div>
+        <label class="check-row"><input type="checkbox" id="newProdPopular"> Mark as "Popular" product</label>
+        <button type="submit" class="checkout-btn" style="justify-content:center;margin-top:10px;">＋ Add Product to Store</button>
+      </form>
+    </div>
+
+    <div class="admin-tab-content" id="tabContentSettings">
+      <div class="admin-settings">
+        <div class="admin-card-section">
+          <h4>Change admin password</h4>
+          <form id="adminChangePasswordForm" class="admin-form">
+            <label for="currentAdminPwd">Current password</label>
+            <input type="password" id="currentAdminPwd" required autocomplete="current-password">
+            <label for="newAdminPwd">New password</label>
+            <input type="password" id="newAdminPwd" minlength="8" required placeholder="At least 8 characters" autocomplete="new-password">
+            <button type="submit" class="add-btn" style="align-self:flex-start;margin-top:4px;">Update password</button>
+          </form>
+        </div>
+        <div class="admin-card-section">
+          <h4 style="color:#b30e2a;">Reset catalog to default</h4>
+          <p class="admin-muted">Restore the original 6 default oil products and their starting prices.</p>
+          <button type="button" id="resetProductsBtn" class="btn-danger">↺ Restore default products</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- How to install, when the browser can't show its own install prompt -->
+<div class="customer-modal" id="installHelp" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle" aria-hidden="true">
+  <div class="customer-modal-card">
+    <div class="customer-modal-head"><div><span class="eyebrow">INSTALL</span><h2 id="installHelpTitle">Add to your home screen</h2></div><button type="button" class="icon-btn" id="closeInstallHelp" aria-label="Close">×</button></div>
+    <ol class="install-steps" id="installSteps"></ol>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="firebase-config.js?v=38"></script>
+<script src="admin.js?v=38"></script>
+</body>
+</html>
