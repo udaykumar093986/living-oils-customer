@@ -1,4 +1,5 @@
-const CACHE = "living-oils-customer-v35";
+const CACHE = "living-oils-customer-v36";
+// Only files the storefront actually shows (keeps the first visit light).
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,28 +7,19 @@ const ASSETS = [
   "./app.js",
   "./firebase-config.js",
   "./manifest.json",
-  "./assets/logo.svg",
   "./assets/living-oils-logo.jpg",
   "./assets/living-oils-store.jpg",
   "./assets/icon.svg",
   "./assets/oil-bottle.svg",
-  "./assets/coconut.svg",
-  "./assets/groundnut.svg",
   "./assets/groundnut-product.jpg",
   "./assets/kuridi-coconut-photo.jpg",
   "./assets/sunflower-product.jpg",
   "./assets/white-sesame-product.jpg",
   "./assets/black-sesame-product.jpg",
   "./assets/coconut-product.jpg",
-  "./assets/sesame.svg",
-  "./assets/white-sesame.svg",
-  "./assets/sunflower.svg",
-  "./assets/black-sesame-photo.jpg",
-  "./assets/cold-pressed-photo.jpg",
-  "./assets/sunflower-photo.jpg",
-  "./assets/coconut-photo.jpg",
-  "./assets/white-sesame-photo.jpg",
-  "./assets/banner.png"
+  "./assets/banner-800.webp",
+  "./assets/banner-1600.webp",
+  "./assets/banner.jpg"
 ];
 
 self.addEventListener("install", (e) => {

@@ -134,44 +134,25 @@ function notifyLocalSubscribers() {
 }
 
 /**
- * Saves a new order both to Firebase (if ready) and to local storage.
- * Resolves with true once successfully saved.
+ * Saves a new order to Firebase Realtime Database.
+ * Resolves only once the database has accepted the order; throws otherwise,
+ * so the storefront never tells a customer "order placed" when the shop did not receive it.
  */
 async function saveOrderToSystem(order) {
   if (!order || !order.id) {
     throw new Error("Invalid order data");
   }
-
-  // 1. Save locally first as a guaranteed baseline
-  const localOrders = getLocalOrders();
-  const existingIndex = localOrders.findIndex(o => o.id === order.id);
-  if (existingIndex >= 0) {
-    localOrders[existingIndex] = order;
-  } else {
-    localOrders.unshift(order);
-  }
-  setLocalOrders(localOrders);
-  notifyLocalSubscribers();
-
-  // Broadcast to other open tabs on this browser
-  if (ordersChannel) {
-    try {
-      ordersChannel.postMessage({ type: "NEW_ORDER", order: order });
-    } catch (e) {
-      // ignore
-    }
+  if (!isFirebaseReady || !firebaseDb) {
+    throw new Error("Order database is not connected");
   }
 
-  // 2. Save to Firebase Realtime Database if connected
-  if (isFirebaseReady && firebaseDb) {
-    try {
-      await firebaseDb.ref("orders/" + order.id).set(order);
-      console.log("Order saved to Firebase Realtime Database:", order.id);
-    } catch (err) {
-      console.error("Firebase save failed, stored locally instead:", err);
-    }
-  }
+  await firebaseDb.ref("orders/" + order.id).set(order);
+  console.log("Order saved to Firebase Realtime Database:", order.id);
 
+  // Keep a copy in this browser as the customer's own order history.
+  const localOrders = getLocalOrders().filter(o => o.id !== order.id);
+  localOrders.unshift(order);
+  setLocalOrders(localOrders.slice(0, 20));
   return true;
 }
 

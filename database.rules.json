@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "products": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'admin@gmail.com'"
+    },
+
+    "priceIndex": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'admin@gmail.com'"
+    },
+
+    "orders": {
+      ".read": "auth != null && auth.token.email === 'admin@gmail.com'",
+      "$orderId": {
+        ".write": "(auth != null && auth.token.email === 'admin@gmail.com') || (!data.exists() && newData.exists())",
+        ".validate": "newData.hasChildren(['id', 'createdAt', 'status', 'customer', 'items', 'totalAmount']) && newData.child('id').val() === $orderId",
+        "status": {
+          ".validate": "(auth != null && auth.token.email === 'admin@gmail.com') || newData.val() === 'pending'"
+        },
+        "customer": {
+          ".validate": "newData.hasChildren(['name', 'phone'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "phone": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "address": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "$other": { ".validate": "newData.isString() && newData.val().length <= 200" }
+        },
+        "items": {
+          "$i": {
+            ".validate": "newData.hasChildren(['id', 'mlKey', 'qty', 'unitPrice', 'lineTotal']) && newData.child('qty').isNumber() && newData.child('qty').val() >= 1 && newData.child('qty').val() <= 50 && newData.child('unitPrice').val() === root.child('priceIndex').child(newData.child('id').val()).child(newData.child('mlKey').val()).val() && newData.child('lineTotal').val() === newData.child('unitPrice').val() * newData.child('qty').val()"
+          }
+        },
+        "totalAmount": { ".validate": "newData.isNumber() && newData.val() > 0" }
+      }
+    }
+  }
+}
