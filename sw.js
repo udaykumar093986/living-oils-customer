@@ -1,11 +1,12 @@
-const CACHE = "living-oils-customer-v36";
+// Bump this (and the ?v= numbers in index.html) on every release.
+const VERSION = "37";
+const CACHE = "living-oils-customer-v" + VERSION;
 // Only files the storefront actually shows (keeps the first visit light).
 const ASSETS = [
   "./",
-  "./index.html",
-  "./styles.css",
-  "./app.js",
-  "./firebase-config.js",
+  "./styles.css?v=" + VERSION,
+  "./app.js?v=" + VERSION,
+  "./firebase-config.js?v=" + VERSION,
   "./manifest.json",
   "./assets/living-oils-logo.jpg",
   "./assets/living-oils-store.jpg",
@@ -28,7 +29,8 @@ self.addEventListener("install", (e) => {
     caches.open(CACHE).then(async (c) => {
       for (const asset of ASSETS) {
         try {
-          await c.add(asset);
+          // "reload" skips the browser's HTTP cache, so we never store an outdated copy.
+          await c.add(new Request(asset, { cache: "reload" }));
         } catch (err) {
           console.warn("Could not cache:", asset);
         }
@@ -45,30 +47,37 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Network-first for pages, scripts, and styles; cache-fallback for offline assets
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  
   const url = new URL(e.request.url);
-  const isCodeOrPage = url.pathname.endsWith(".html") || url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith("/") || !url.pathname.includes(".");
+  // Only handle this site's own files; leave Firebase, fonts and maps to the browser.
+  if (url.origin !== self.location.origin) return;
+
+  const isCodeOrPage = e.request.mode === "navigate" || /\.(html|js|css|json)$/.test(url.pathname) || url.pathname.endsWith("/");
 
   if (isCodeOrPage) {
+    // Network-first, always checking the server for a newer version; cached copy only when offline.
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: "no-cache" })
         .then((r) => {
-          const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          if (r.ok) {
+            const copy = r.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copy));
+          }
           return r;
         })
-        .catch(() => caches.match(e.request).then((cached) => cached || caches.match("./index.html")))
+        .catch(() => caches.match(e.request).then((cached) => cached || caches.match("./")))
     );
   } else {
+    // Images: cache-first (they change rarely; bumping VERSION refreshes them).
     e.respondWith(
       caches.match(e.request).then((cached) =>
         cached ||
         fetch(e.request).then((r) => {
-          const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          if (r.ok) {
+            const copy = r.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copy));
+          }
           return r;
         })
       )
