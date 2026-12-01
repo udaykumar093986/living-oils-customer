@@ -2,27 +2,61 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#118c80"><meta name="description" content="Explore Living Oils' cold-pressed cooking oils. Choose a pack size and order directly from our Nellore store.">
-<meta property="og:type" content="website"><meta property="og:title" content="Living Oils | Pure Oils"><meta property="og:description" content="Explore cold-pressed cooking oils from Living Oils, Nellore.">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg">
-<link rel="stylesheet" href="styles.css"><title>Living Oils | Pure Oils</title>
+<title>Living Oils – Wood-Pressed &amp; Cold-Pressed Cooking Oils in Nellore</title>
+<meta name="description" content="Wood-pressed, cold-pressed coconut, groundnut, sesame and sunflower oils from Living Oils, BV Nagar, Nellore. Order online for store pickup or local delivery.">
+<meta name="theme-color" content="#0b4f9e">
+<link rel="canonical" href="https://www.livingoils.in/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Living Oils">
+<meta property="og:url" content="https://www.livingoils.in/">
+<meta property="og:title" content="Living Oils – Wood-Pressed Cooking Oils in Nellore">
+<meta property="og:description" content="Traditional wood-pressed oils from our Nellore store. Order online for pickup or local delivery.">
+<meta property="og:image" content="https://www.livingoils.in/assets/og-image.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" href="assets/living-oils-logo.jpg">
+<link rel="preload" as="image" href="assets/banner-800.webp" imagesrcset="assets/banner-800.webp 800w, assets/banner-1600.webp 1600w" imagesizes="100vw" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@500;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Store",
+  "name": "Living Oils",
+  "description": "Wood-pressed and cold-pressed cooking oils made in Nellore.",
+  "url": "https://www.livingoils.in/",
+  "logo": "https://www.livingoils.in/assets/living-oils-logo.jpg",
+  "image": "https://www.livingoils.in/assets/living-oils-store.jpg",
+  "telephone": "+91-96762-74545",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "25/13/88, BV Nagar",
+    "addressLocality": "Nellore",
+    "addressRegion": "Andhra Pradesh",
+    "addressCountry": "IN"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": 14.4254953, "longitude": 79.9703029 },
+  "hasMap": "https://maps.app.goo.gl/Wfy4GggXEfbTN1qE8",
+  "currenciesAccepted": "INR"
+}
+</script>
+<script type="application/ld+json" id="productSchema"></script>
 </head>
 <body>
+<a class="skip-link" href="#products">Skip to products</a>
 <header class="topbar">
-  <div class="topbar-brand-group">
-    <img class="logo" src="assets/living-oils-logo.jpg" alt="Living Oils logo">
+  <a class="topbar-brand-group" href="#products" aria-label="Living Oils home">
+    <img class="logo" src="assets/living-oils-logo.jpg" alt="" width="44" height="44">
     <div class="brand">
       <strong>Living Oils</strong>
       <small>Pure by Nature. Blessed by Grace.</small>
     </div>
-  </div>
+  </a>
   <div class="topbar-actions">
-    <button class="header-admin-btn" id="headerAdminBtn" type="button" aria-label="Admin portal">
-      <span class="admin-glyph">🔐</span>
-      <span class="admin-text">Admin</span>
-    </button>
-    <button class="header-cart" id="headerCart" aria-label="View shopping cart">
-      <span class="cart-glyph">🛒</span>
+    <button class="header-cart" id="headerCart" type="button" aria-label="View shopping cart">
+      <span class="cart-glyph" aria-hidden="true">🛒</span>
       <span class="cart-text">Cart</span>
       <b id="headerCartCount" aria-live="polite" aria-atomic="true">0</b>
     </button>
@@ -33,14 +67,25 @@
   <a href="#about" class="tab-link" data-page="about">About</a>
   <a href="#contact" class="tab-link" data-page="contact">Contact</a>
 </nav>
+
 <div class="page" id="page-products" data-page="products">
 <section class="hero-banner" id="banner">
-  <a href="#products" class="hero-banner-link" aria-label="Living Oils - Shop oils">
-    <img src="assets/banner.png" alt="Living Oils - Pure by Nature, Blessed by Grace. Cold-pressed cooking oils" class="hero-banner-img" width="2172" height="724" fetchpriority="high">
+  <a href="#shop" class="hero-banner-link" aria-label="Shop Living Oils products">
+    <picture>
+      <source type="image/webp" srcset="assets/banner-800.webp 800w, assets/banner-1600.webp 1600w" sizes="100vw">
+      <img src="assets/banner.jpg" alt="Living Oils wood-pressed cooking oils. FSSAI registration 20126181001504. Call 96762 74545." class="hero-banner-img" width="1600" height="533" fetchpriority="high">
+    </picture>
   </a>
 </section>
 <main aria-labelledby="productsTitle">
-  <div class="section-head" id="products"><div><span class="eyebrow">OUR COLLECTION</span><h2 id="productsTitle">Choose your oil</h2></div><label class="search search-pro"><svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="searchInput" type="search" placeholder="Search by oil name or Telugu name" aria-label="Search products" autocomplete="off"><button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button></label></div>
+  <div class="section-head" id="products">
+    <div>
+      <span class="eyebrow">WOOD-PRESSED IN NELLORE</span>
+      <h1 id="productsTitle">Pure cooking oils, pressed the traditional way</h1>
+      <p class="section-sub">Choose a product and pack size, then order for store pickup or local Nellore delivery.</p>
+    </div>
+    <label class="search search-pro"><svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="searchInput" type="search" placeholder="Search in English or Telugu" aria-label="Search products" autocomplete="off"><button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button></label>
+  </div>
   <div class="toolbar">
     <div class="filters" id="filters" aria-label="Filter products"><button class="filter active" data-filter="all" type="button" aria-pressed="true">All products</button><button class="filter" data-filter="popular" type="button" aria-pressed="false">Popular</button></div>
     <label class="sort-box" for="sortSelect"><span>Sort by</span>
@@ -56,13 +101,46 @@
   <p class="result-count" id="resultCount" aria-live="polite"></p>
   <div class="product-grid" id="productGrid" aria-live="polite"></div>
 </main>
-<section class="promise"><div class="promise-icon">✦</div><div><h3>Carefully selected. Simply better.</h3><p>Choose your favourites and place your order directly online.</p></div></section>
+
+<section class="trust-strip" aria-label="Why customers trust Living Oils">
+  <div class="trust-item"><span aria-hidden="true">🪵</span><div><strong>Wood-pressed</strong><small>Slow pressing in wooden ghanis</small></div></div>
+  <div class="trust-item"><span aria-hidden="true">🌿</span><div><strong>No chemicals</strong><small>Not refined, nothing added</small></div></div>
+  <div class="trust-item"><span aria-hidden="true">✅</span><div><strong>FSSAI registered</strong><small>Reg. no. 20126181001504</small></div></div>
+  <div class="trust-item"><span aria-hidden="true">🏪</span><div><strong>Local store</strong><small>BV Nagar, Nellore</small></div></div>
+</section>
+
+<section class="why-section" aria-labelledby="whyTitle">
+  <div class="why-copy">
+    <span class="eyebrow">WHY WOOD-PRESSED?</span>
+    <h2 id="whyTitle">Slow pressing keeps what refining takes away</h2>
+    <p>Most supermarket oils are extracted with heat and chemical solvents, then bleached and deodorised. Wood-pressing (the traditional <em>ganuga</em> or <em>ghani</em> method) crushes seeds slowly at low temperature, so the oil keeps its natural colour, aroma and taste.</p>
+    <ul class="why-list">
+      <li><strong>Natural aroma and flavour:</strong> you can smell the seed it came from.</li>
+      <li><strong>No solvents or bleaching:</strong> just seeds, pressed and filtered.</li>
+      <li><strong>Straight from our Nellore store</strong> to your kitchen.</li>
+    </ul>
+  </div>
+  <img src="assets/living-oils-store.jpg" alt="Inside the Living Oils store in Nellore, with the wooden oil press and bottled oils" loading="lazy" width="1200" height="531">
+</section>
+
+<section class="faq-section" id="faq" aria-labelledby="faqTitle">
+  <span class="eyebrow">QUESTIONS</span>
+  <h2 id="faqTitle">Frequently asked questions</h2>
+  <details><summary>How do I order?</summary><p>Add products to your cart, tap <strong>Proceed to Checkout</strong> and enter your name and phone number. Choose store pickup or delivery. We'll call or WhatsApp you to confirm. You can also order directly on <a href="https://wa.me/919676274545" target="_blank" rel="noopener">WhatsApp</a>.</p></details>
+  <details><summary>Do you deliver?</summary><p>Yes, we deliver locally in Nellore. You can also pick up your order free from our store at 25/13/88, BV Nagar, Nellore.</p></details>
+  <details><summary>What is the difference between cold-pressed and wood-pressed?</summary><p>Both press seeds without high heat. Wood-pressed oil is made in a traditional wooden press (ghani) that turns slowly, so the oil stays cooler during extraction.</p></details>
+  <details><summary>Why does wood-pressed oil look cloudy or settle at the bottom?</summary><p>Because it isn't refined or bleached, natural seed particles can settle over time. This is normal. Coconut oil also turns solid in cooler weather; place the bottle in warm water to melt it.</p></details>
+  <details><summary>How should I store the oil?</summary><p>Keep the bottle tightly closed, away from direct sunlight and heat (not next to the stove). Use a dry spoon or pour directly from the bottle.</p></details>
+</section>
+
+<section class="promise"><div class="promise-icon">✦</div><div><h2 class="promise-title">Carefully selected. Simply better.</h2><p>Questions before you order? <a href="https://wa.me/919676274545" target="_blank" rel="noopener">Chat with us on WhatsApp</a> or call <a href="tel:+919676274545">96762 74545</a>.</p></div></section>
 </div>
+
 <div class="page" id="page-about" data-page="about" hidden>
-  <section class="page-hero"><span class="eyebrow">ABOUT US</span><h1>Pure by Nature. Blessed by Grace.</h1><p>Traditional cold-pressed oils from Nellore, made the way our grandparents did.</p></section>
+  <section class="page-hero"><span class="eyebrow">ABOUT US</span><h2>Pure by Nature. Blessed by Grace.</h2><p>Traditional wood-pressed oils from Nellore, made the way our grandparents did.</p></section>
   <section class="store-showcase" id="our-store">
-    <div class="store-photo"><img src="assets/living-oils-store.jpg" alt="Living Oils shop, oil products and wood-pressing equipment" loading="lazy"></div>
-    <div class="store-copy"><span class="eyebrow">OUR STORY</span><h2>From our store to your home.</h2><p>Living Oils brings you cold-pressed oils extracted slowly in wooden presses, so the natural aroma, flavour and nutrients stay intact. No chemicals, no refining, no shortcuts.</p><a class="primary-btn store-cta" href="#products">Shop oils online <span>→</span></a></div>
+    <div class="store-photo"><img src="assets/living-oils-store.jpg" alt="Living Oils shop, oil products and wood-pressing equipment" loading="lazy" width="1200" height="531"></div>
+    <div class="store-copy"><span class="eyebrow">OUR STORY</span><h2>From our store to your home.</h2><p>Living Oils brings you cold-pressed oils extracted slowly in wooden presses, so the natural aroma, flavour and nutrients stay intact. No chemicals, no refining, no shortcuts.</p><a class="primary-btn store-cta" href="#shop">Shop oils online <span>→</span></a></div>
   </section>
   <section class="info-grid">
     <article class="info-card"><div class="info-icon">🌿</div><h3>100% Natural</h3><p>Made from carefully selected seeds and nuts with no additives or preservatives.</p></article>
@@ -70,8 +148,9 @@
     <article class="info-card"><div class="info-icon">🚚</div><h3>Direct ordering</h3><p>Choose your oils online and we confirm your order directly with you.</p></article>
   </section>
 </div>
+
 <div class="page" id="page-contact" data-page="contact" hidden>
-  <section class="page-hero"><span class="eyebrow">CONTACT US</span><h1>We'd love to hear from you</h1><p>Questions about our oils or your order? Reach out any time.</p></section>
+  <section class="page-hero"><span class="eyebrow">CONTACT US</span><h2>We'd love to hear from you</h2><p>Questions about our oils or your order? Reach out any time.</p></section>
   <section class="info-grid">
     <article class="info-card"><div class="info-icon">📍</div><h3>Visit us</h3><p>25/13/88, BV Nagar,<br>Nellore, Andhra Pradesh</p><a class="info-link" target="_blank" rel="noopener" href="https://maps.app.goo.gl/Wfy4GggXEfbTN1qE8">Open in Maps →</a></article>
     <article class="info-card"><div class="info-icon">📞</div><h3>Call us</h3><p><a href="tel:+919676274545">+91 96762 74545</a></p><a class="info-link" href="tel:+919676274545">Call now →</a></article>
@@ -79,69 +158,134 @@
   </section>
   <section class="map-section"><iframe title="Living Oils location on Google Maps" src="https://maps.google.com/maps?q=Living+Oils+Store@14.4254953,79.9703029&z=18&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></section>
 </div>
-<footer id="site-footer"><img src="assets/living-oils-logo.jpg" alt="Living Oils logo" class="footer-logo" loading="lazy"><div><strong>Living Oils</strong><p>25/13/88, BV Nagar, Nellore</p><p>Phone: <a href="tel:+919676274545">+91 96762 74545</a></p></div><a class="footer-link" href="#products">Browse oils ↑</a></footer>
+
+<div class="page" id="page-privacy" data-page="privacy" hidden>
+  <section class="page-hero"><span class="eyebrow">PRIVACY</span><h2>Privacy policy</h2><p>How we use the details you share when you order.</p></section>
+  <section class="policy">
+    <h3>What we collect</h3>
+    <p>When you place an order we collect your name, phone number and, for delivery, your address, PIN code and landmark, along with the products you ordered.</p>
+    <h3>How we use it</h3>
+    <p>Only to confirm, prepare and deliver your order and to contact you about it. We do not sell or share your details with anyone for marketing.</p>
+    <h3>Where it is stored</h3>
+    <p>Orders are stored securely in our order system (Google Firebase) and can only be seen by the store. Your cart is saved on your own device so it isn't lost if you close the page.</p>
+    <h3>Your choices</h3>
+    <p>To have your order details removed, call or WhatsApp us on <a href="tel:+919676274545">+91 96762 74545</a>.</p>
+  </section>
+</div>
+
+<footer id="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <img src="assets/living-oils-logo.jpg" alt="Living Oils logo" class="footer-logo" loading="lazy" width="55" height="55">
+      <div><strong>Living Oils</strong><p>Wood-pressed cooking oils from Nellore.</p><p>FSSAI Reg. No. 20126181001504</p></div>
+    </div>
+    <div>
+      <h3 class="footer-title">Visit</h3>
+      <p>25/13/88, BV Nagar,<br>Nellore, Andhra Pradesh</p>
+      <p><a href="https://maps.app.goo.gl/Wfy4GggXEfbTN1qE8" target="_blank" rel="noopener">Open in Google Maps</a></p>
+    </div>
+    <div>
+      <h3 class="footer-title">Contact</h3>
+      <p>Phone: <a href="tel:+919676274545">+91 96762 74545</a></p>
+      <p><a href="https://wa.me/919676274545" target="_blank" rel="noopener">WhatsApp us</a></p>
+    </div>
+    <div>
+      <h3 class="footer-title">Links</h3>
+      <p><a href="#shop">Products</a> · <a href="#about">About</a> · <a href="#contact">Contact</a></p>
+      <p><a href="#faq">FAQ</a> · <a href="#privacy">Privacy policy</a></p>
+    </div>
+  </div>
+  <p class="footer-copy">© <span id="year">2026</span> Living Oils, Nellore.</p>
+</footer>
+
+<a class="whatsapp-float" href="https://wa.me/919676274545" target="_blank" rel="noopener" aria-label="Chat with Living Oils on WhatsApp">
+  <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.2-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7 0a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.3 1.4 3.6c.2.2 2.4 3.7 5.8 5.1 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5l-.6-.3z"/></svg>
+</a>
+
 <nav class="bottom-nav" aria-label="Mobile Navigation">
-  <a href="#products" class="bottom-nav-btn nav-btn-products">
-    <span class="nav-icon">▦</span>
+  <a href="#shop" class="bottom-nav-btn nav-btn-products">
+    <span class="nav-icon" aria-hidden="true">▦</span>
     <span class="nav-label">Products</span>
   </a>
   <button id="cartNav" class="bottom-nav-btn nav-btn-cart" type="button" aria-label="View shopping cart">
-    <span class="nav-icon">🛒</span>
+    <span class="nav-icon" aria-hidden="true">🛒</span>
     <span class="nav-label">Cart</span>
     <b id="navCount" class="nav-badge" aria-live="polite" aria-atomic="true">0</b>
   </button>
   <a href="#about" class="bottom-nav-btn nav-btn-about">
-    <span class="nav-icon">ℹ️</span>
+    <span class="nav-icon" aria-hidden="true">ℹ️</span>
     <span class="nav-label">About</span>
   </a>
   <a href="#contact" class="bottom-nav-btn nav-btn-contact">
-    <span class="nav-icon">📞</span>
+    <span class="nav-icon" aria-hidden="true">📞</span>
     <span class="nav-label">Contact</span>
   </a>
-  <button id="adminNavBtn" class="bottom-nav-btn nav-btn-admin" type="button" aria-label="Admin portal">
-    <span class="nav-icon">🔐</span>
-    <span class="nav-label">Admin</span>
-  </button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <div class="cart-backdrop" id="cartBackdrop"></div>
 <aside class="cart-panel" id="cartPanel" aria-label="Shopping cart" aria-hidden="true">
-  <div class="cart-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your cart</h2></div><button id="closeCart" class="icon-btn" aria-label="Close cart">×</button></div>
+  <div class="cart-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your cart</h2></div><button id="closeCart" class="icon-btn" type="button" aria-label="Close cart">×</button></div>
   <div id="cartItems" class="cart-items"></div>
-  <div class="cart-bottom"><div class="total-row"><span>Estimated total</span><strong id="cartTotal">₹0</strong></div><p class="cart-note">Free store pickup &amp; prompt local Nellore delivery.</p><button class="checkout-btn" id="checkoutBtn">Proceed to Checkout <span>→</span></button></div>
+  <div class="cart-bottom"><div class="total-row"><span>Estimated total</span><strong id="cartTotal">₹0</strong></div><p class="cart-note">Free store pickup &amp; local Nellore delivery. We'll confirm your order by phone or WhatsApp.</p><button class="checkout-btn" id="checkoutBtn" type="button">Proceed to Checkout <span>→</span></button></div>
 </aside>
+
 <div class="customer-modal" id="customerModal" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle" aria-hidden="true">
   <div class="customer-modal-card">
-    <div class="customer-modal-head"><div><span class="eyebrow">ALMOST THERE</span><h2 id="customerModalTitle">Delivery details</h2></div><button id="closeCustomerModal" class="icon-btn" type="button" aria-label="Close delivery details">×</button></div>
-    <p class="customer-modal-note">Enter your delivery details to complete your order.</p>
-    <form id="customerDetailsForm">
+    <div class="customer-modal-head"><div><span class="eyebrow">ALMOST THERE</span><h2 id="customerModalTitle">Your details</h2></div><button id="closeCustomerModal" class="icon-btn" type="button" aria-label="Close delivery details">×</button></div>
+    <p class="customer-modal-note">We'll call or WhatsApp you on this number to confirm your order.</p>
+    <form id="customerDetailsForm" novalidate>
       <label for="customerName">Name</label>
-      <input id="customerName" name="name" type="text" autocomplete="name" required>
-      <label for="customerPhone">Phone number</label>
-      <input id="customerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required>
-      <label for="customerAddress">Delivery address</label>
-      <textarea id="customerAddress" name="address" autocomplete="street-address" rows="3" required></textarea>
+      <input id="customerName" name="name" type="text" autocomplete="name" maxlength="100" required>
+      <label for="customerPhone">Mobile number</label>
+      <input id="customerPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210" required>
+      <fieldset class="fulfilment">
+        <legend>How would you like to receive it?</legend>
+        <label class="choice"><input type="radio" name="fulfilment" value="delivery" checked> Home delivery (Nellore)</label>
+        <label class="choice"><input type="radio" name="fulfilment" value="pickup"> Pick up from store</label>
+      </fieldset>
+      <div id="deliveryFields" class="delivery-fields">
+        <label for="customerAddress">Delivery address</label>
+        <textarea id="customerAddress" name="address" autocomplete="street-address" rows="3" maxlength="350" required></textarea>
+        <div class="form-pair">
+          <div><label for="customerPin">PIN code</label><input id="customerPin" name="pin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="524001" required></div>
+          <div><label for="customerLandmark">Landmark <small>(optional)</small></label><input id="customerLandmark" name="landmark" type="text" maxlength="120"></div>
+        </div>
+      </div>
       <button class="checkout-btn customer-submit" id="submitOrderBtn" type="submit">Place Order <span>✓</span></button>
     </form>
   </div>
 </div>
+
 <div class="customer-modal" id="orderSuccessModal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle" aria-hidden="true">
-  <div class="customer-modal-card" style="text-align: center;">
-    <div style="font-size: 52px; color: #20a765; margin: 8px 0 4px;">✓</div>
-    <span class="eyebrow" style="color: #20a765;">ORDER CONFIRMED</span>
-    <h2 id="orderSuccessTitle" style="margin: 8px 0 12px; font-size: 24px;">Thank You for Your Order!</h2>
-    <p style="color: var(--muted); font-size: 14px; margin-bottom: 16px;">Your order has been received and sent directly to the store admin dashboard.</p>
-    <div style="background: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 18px;">
-      <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Order Reference ID</div>
-      <div id="successOrderId" style="font-size: 20px; font-weight: 800; color: var(--teal-dark); font-family: ui-monospace, monospace; margin-top: 4px;">LO-261013-0000</div>
-      <div id="successOrderTotal" style="font-size: 18px; font-weight: 800; color: var(--teal-dark); margin-top: 6px;">Total: ₹0</div>
+  <div class="customer-modal-card modal-center">
+    <div class="modal-icon ok" aria-hidden="true">✓</div>
+    <span class="eyebrow" style="color:#20a765;">ORDER RECEIVED</span>
+    <h2 id="orderSuccessTitle">Thank you for your order!</h2>
+    <p class="modal-text">Your order has reached our store.</p>
+    <div class="order-box">
+      <div class="order-box-label">Order reference</div>
+      <div id="successOrderId" class="order-box-id">LO-000000-XXXXXX</div>
+      <div id="successOrderTotal" class="order-box-total">Total: ₹0</div>
     </div>
-    <p style="font-size: 13px; color: var(--muted); margin-bottom: 22px;">Our team will call or message your phone number (<strong id="successPhone"></strong>) to confirm dispatch and delivery.</p>
-    <button class="checkout-btn" id="closeSuccessBtn" type="button" style="justify-content: center;">Continue Shopping</button>
+    <p class="modal-text small">We'll call or message <strong id="successPhone"></strong> to confirm your order and delivery time.</p>
+    <a class="whatsapp-btn" id="successWhatsApp" href="https://wa.me/919676274545" target="_blank" rel="noopener">Send order details on WhatsApp</a>
+    <button class="checkout-btn" id="closeSuccessBtn" type="button" style="justify-content:center;margin-top:10px;">Continue shopping</button>
   </div>
 </div>
 
-<!-- Admin Login Modal -->
+<div class="customer-modal" id="orderErrorModal" role="dialog" aria-modal="true" aria-labelledby="orderErrorTitle" aria-hidden="true">
+  <div class="customer-modal-card modal-center">
+    <div class="modal-icon warn" aria-hidden="true">!</div>
+    <span class="eyebrow" style="color:#b35c00;">NOT SENT YET</span>
+    <h2 id="orderErrorTitle">We couldn't send your order</h2>
+    <p class="modal-text">The connection to our store failed. Your cart is still saved. Please send the order on WhatsApp instead (it's already filled in), or try again in a moment.</p>
+    <p class="modal-text small">Reference: <strong id="errorOrderId"></strong></p>
+    <a class="whatsapp-btn" id="errorWhatsApp" href="https://wa.me/919676274545" target="_blank" rel="noopener">Send order on WhatsApp</a>
+    <button class="checkout-btn" id="closeErrorBtn" type="button" style="justify-content:center;margin-top:10px;background:#5b6770;">Close and try again</button>
+  </div>
+</div>
+
+<!-- Admin Login Modal (open with livingoils.in/#admin) -->
 <div class="customer-modal" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle" aria-hidden="true">
   <div class="customer-modal-card" style="max-width: 420px;">
     <div class="customer-modal-head">
@@ -185,25 +329,20 @@
       </div>
     </div>
 
-    <!-- Admin Navigation Tabs -->
     <div class="admin-tabs" id="adminTabs">
       <button class="admin-tab active" data-tab="prices" type="button">💰 Update Prices</button>
       <button class="admin-tab" data-tab="add" type="button">➕ Add New Product</button>
       <button class="admin-tab" data-tab="settings" type="button">⚙️ Settings</button>
     </div>
 
-    <!-- Tab 1: Update Prices & Products List -->
     <div class="admin-tab-content active" id="tabContentPrices">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
         <span style="font-size: 12.5px; color: var(--muted);">Edit pack prices directly below. Changes take effect on the store immediately.</span>
         <button type="button" id="saveAllPricesBtn" class="btn-save-prod" style="padding: 7px 16px;">💾 Save All Prices</button>
       </div>
-      <div id="adminProductList" class="admin-product-list">
-        <!-- Rendered via JavaScript -->
-      </div>
+      <div id="adminProductList" class="admin-product-list"></div>
     </div>
 
-    <!-- Tab 2: Add New Product Form -->
     <div class="admin-tab-content" id="tabContentAdd">
       <form id="adminAddProductForm" class="admin-add-form">
         <div class="form-row">
@@ -220,24 +359,30 @@
         <label for="newProdDesc">Description</label>
         <textarea id="newProdDesc" rows="2" placeholder="e.g. 100% natural cold-pressed oil with high nutritional value."></textarea>
 
+        <label for="newProdUnit" style="margin-top: 8px;">Sold by</label>
+        <select id="newProdUnit">
+          <option value="ml">Volume: ml / litre (oils)</option>
+          <option value="g">Weight: g / kg (honey, powders)</option>
+        </select>
+
         <label style="margin-top: 8px;">Pack Prices (₹) *</label>
         <div class="admin-prices-grid">
           <div class="price-input-box">
-            <span class="size-tag">1 litre (1000 ml)</span>
+            <span class="size-tag">1 litre / 1 kg</span>
             <div class="rupee-input-wrapper">
               <span class="rupee-sym">₹</span>
               <input type="number" id="newPrice1000" min="1" placeholder="500" required>
             </div>
           </div>
           <div class="price-input-box">
-            <span class="size-tag">500 ml</span>
+            <span class="size-tag">500 ml / 500 g</span>
             <div class="rupee-input-wrapper">
               <span class="rupee-sym">₹</span>
               <input type="number" id="newPrice500" min="1" placeholder="260">
             </div>
           </div>
           <div class="price-input-box">
-            <span class="size-tag">250 ml (optional)</span>
+            <span class="size-tag">250 ml / 250 g (optional)</span>
             <div class="rupee-input-wrapper">
               <span class="rupee-sym">₹</span>
               <input type="number" id="newPrice250" min="1" placeholder="140">
@@ -246,9 +391,7 @@
         </div>
 
         <label style="margin-top: 10px;">Select Product Image</label>
-        <div class="image-preset-picker" id="presetPicker">
-          <!-- Preset buttons for quick selection generated by JS -->
-        </div>
+        <div class="image-preset-picker" id="presetPicker"></div>
         <div style="margin-top: 8px;">
           <input id="newProdImage" type="text" placeholder="Or enter image URL (assets/... or https://...)" value="assets/coconut-product.jpg">
         </div>
@@ -257,7 +400,7 @@
             📁 Upload Custom Photo
             <input type="file" id="newProdFileInput" accept="image/*" style="display: none;">
           </label>
-          <span id="uploadFileName" style="font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;"></span>
+          <span id="uploadFileName" style="font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px;"></span>
         </div>
 
         <div style="margin-top: 14px; display: flex; align-items: center; gap: 8px;">
@@ -271,16 +414,15 @@
       </form>
     </div>
 
-    <!-- Tab 3: Settings -->
     <div class="admin-tab-content" id="tabContentSettings">
       <div style="display: grid; gap: 16px;">
         <div class="admin-card-section">
           <h4 style="margin: 0 0 6px;">Change Admin Password</h4>
           <form id="adminChangePasswordForm" style="display: grid; gap: 8px;">
             <label for="currentAdminPwd">Current Password</label>
-            <input type="password" id="currentAdminPwd" required placeholder="Current password">
+            <input type="password" id="currentAdminPwd" required placeholder="Current password" autocomplete="current-password">
             <label for="newAdminPwd">New Password</label>
-            <input type="password" id="newAdminPwd" minlength="8" required placeholder="New password (min 8 characters)">
+            <input type="password" id="newAdminPwd" minlength="8" required placeholder="New password (min 8 characters)" autocomplete="new-password">
             <button type="submit" class="add-btn" style="margin-top: 4px; align-self: flex-start;">Update Password</button>
           </form>
         </div>
@@ -299,4 +441,5 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="app.js"></script>
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body></html>

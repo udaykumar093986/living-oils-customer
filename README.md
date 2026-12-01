@@ -57,3 +57,23 @@ Changing the pack-size dropdown now immediately updates the visible product pric
 - Updated product pack sizes and fixed prices as specified in the implementation report.
 - Cart totals and WhatsApp order lines use the selected pack size and quantity.
 - Product image fitting and service-worker cache version updated.
+
+
+## Site improvements (1 December 2026)
+- Orders: the "Order received" screen only appears after the database has actually saved the order. If saving fails, the cart is kept and the customer gets a pre-filled WhatsApp message instead.
+- Checkout asks for a 10-digit Indian mobile number, pickup or delivery, and PIN code + landmark for delivery. After ordering, customers can also send the order on WhatsApp.
+- Cart is remembered on the customer's device. Prices show loading placeholders until today's prices arrive (no more ₹500 → ₹520 flash).
+- Admin buttons are no longer shown to customers. Open the admin panel at **https://www.livingoils.in/#admin**.
+- Products can be sold by volume (ml/litre) or weight (g/kg). Honey shows in kg automatically.
+- Uploaded product photos are shrunk in the browser (max 600px). Photos over 300 KB show a warning in the admin panel with a "Replace photo" button.
+- Images were compressed (banner is now WebP), SEO tags, structured data, robots.txt and sitemap.xml were added, plus FAQ, "why wood-pressed", trust strip, privacy page, bigger footer and a WhatsApp button.
+
+## Database rules (do this once, in order)
+The file `database.rules.json` locks down the Firebase database: anyone can read products and create a new order, but only the admin can read orders or change products. It also rejects orders whose prices don't match the real price list.
+
+1. Open `database.rules.json` and replace every `REPLACE_WITH_ADMIN_EMAIL` with the admin login email.
+2. Deploy this website, open `/#admin` and sign in once. This writes the `priceIndex` price list the rules check against.
+3. Firebase console → Realtime Database → **Rules** → paste the file's contents → **Publish**.
+4. Place a small test order on the website and check it appears in the admin app.
+
+Note: the rules check each line's price and quantity, but not the order total, so the admin app should trust line totals over `totalAmount`.
