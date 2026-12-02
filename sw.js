@@ -1,5 +1,5 @@
 // Bump this (and the ?v= numbers in index.html) on every release.
-const VERSION = "38";
+const VERSION = "39";
 const CACHE = "living-oils-customer-v" + VERSION;
 // Only files the storefront actually shows (keeps the first visit light).
 const ASSETS = [

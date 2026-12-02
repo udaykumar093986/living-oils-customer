@@ -99,23 +99,22 @@ function renderProducts() {
     const id = escapeHtml(p.id), en = escapeHtml(p.en);
     const sizes = sizesOf(p);
     const defaultSize = defaultSizeOf(p);
-    const priceTag = `<span class="price-tag price-tag-inline" data-card-price="${id}">${money(packPrice(p, defaultSize))} · ${productPackLabel(p, defaultSize)}</span>`;
-
+    // The price lives on the Add button and follows the selected pack size.
+    // Pack size + button sit at the bottom of the card so every card's button lines up.
     return `<article class="product-card">
       <div class="product-art">
         <img class="product-image-contain" src="${escapeHtml(p.image)}" alt="${en}" loading="lazy" decoding="async" width="480" height="640">
       </div>
       <div class="product-info">
-        <span class="product-en">${en}</span>${p.popular ? '<span class="badge-popular badge-inline">★ Popular</span>' : ""}
+        <div class="product-meta"><span class="product-en">${en}</span>${p.popular ? '<span class="badge-popular badge-inline">★ Popular</span>' : ""}</div>
         <h3 lang="te">${escapeHtml(p.name)}</h3>
-        ${priceTag}
         <p>${escapeHtml(p.desc || "")}</p>
-        <label class="size-label" for="size-${id}">Pack size</label>
-        <select class="size-select" id="size-${id}" data-size="${id}" aria-label="Choose pack size for ${en}">
-          ${sizes.map(s => `<option value="${s}"${s === defaultSize ? " selected" : ""}>${productPackLabel(p, s)} — ${money(packPrice(p, s))}</option>`).join("")}
-        </select>
         <div class="product-bottom">
-          <button class="add-btn" type="button" data-add="${id}" aria-label="Add ${en} to cart">＋ Add to cart</button>
+          <label class="size-label" for="size-${id}">Pack size</label>
+          <select class="size-select" id="size-${id}" data-size="${id}" aria-label="Choose pack size for ${en}">
+            ${sizes.map(s => `<option value="${s}"${s === defaultSize ? " selected" : ""}>${productPackLabel(p, s)} — ${money(packPrice(p, s))}</option>`).join("")}
+          </select>
+          <button class="add-btn" type="button" data-add="${id}" aria-label="Add ${en} to cart"><span>＋ Add</span><span class="add-price" data-card-price="${id}">${money(packPrice(p, defaultSize))}</span></button>
         </div>
       </div>
     </article>`;
@@ -231,7 +230,7 @@ grid.addEventListener("change", e => {
   const priceTag = [...grid.querySelectorAll("[data-card-price]")].find(el => el.dataset.cardPrice === select.dataset.size);
   if (!product || !priceTag) return;
   const ml = Number(select.value);
-  priceTag.textContent = `${money(packPrice(product, ml))} · ${productPackLabel(product, ml)}`;
+  priceTag.textContent = money(packPrice(product, ml));
 });
 
 grid.addEventListener("click", e => {
@@ -524,7 +523,7 @@ function showPage() {
   });
   document.querySelectorAll(".bottom-nav-btn").forEach(a => {
     const h = a.getAttribute("href");
-    if (h) a.classList.toggle("active", h === "#" + page);
+    if (h && h.startsWith("#")) a.classList.toggle("active", h === "#" + page || (page === "products" && h === "#shop"));
   });
   if (id === "shop" || id === "faq") {
     document.querySelector(id === "shop" ? "#products" : "#faq")?.scrollIntoView({ behavior: "smooth" });
