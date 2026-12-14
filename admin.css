@@ -61,3 +61,9 @@ body.admin-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))!importan
   .admin-prod-actions>*{flex:1;text-align:center}
   .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 }
+
+/* Sold out toggles */
+.soldout-toggle{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:#7a4500;cursor:pointer}
+.soldout-toggle input{width:18px;height:18px;accent-color:#e8590c}
+.admin-prod-card.is-sold-out{border-color:#f5c76b;background:#fffaf0}
+.admin-soldout-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#fdecec;color:#a1262a;font-size:11px;font-weight:800;vertical-align:middle}

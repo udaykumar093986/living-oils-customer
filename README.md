@@ -71,9 +71,11 @@ Changing the pack-size dropdown now immediately updates the visible product pric
 ## Database rules (do this once, in order)
 The file `database.rules.json` locks down the Firebase database: anyone can read products and create a new order, but only the admin can read orders or change products. It also rejects orders whose prices don't match the real price list.
 
+Customers can also read the **status** (and `updatedAt`) of a single order, which powers the "My orders" page; the rest of an order stays private. Delivery settings live in `settings/delivery` (readable by everyone, writable by the admin). Sold-out pack sizes are left out of `priceIndex`, so orders for them are refused.
+
 1. Open `database.rules.json` and replace every `REPLACE_WITH_ADMIN_EMAIL` with the admin login email.
 2. Deploy this website, open `/#admin` and sign in once. This writes the `priceIndex` price list the rules check against.
 3. Firebase console → Realtime Database → **Rules** → paste the file's contents → **Publish**.
 4. Place a small test order on the website and check it appears in the admin app.
 
-Note: the rules check each line's price and quantity, but not the order total, so the admin app should trust line totals over `totalAmount`.
+Note: the rules check each line's price and quantity, but not the order total. `totalAmount` = `itemsTotal` + `deliveryCharge`; the order `notes` field also spells out any delivery charge.

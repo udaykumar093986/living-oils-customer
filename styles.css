@@ -580,3 +580,53 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 }
 @keyframes cartBarIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.cart-bar{animation:none!important}}
+
+/* ===== Customer features: sold out, delivery totals, saved details, My orders ===== */
+.size-chip.sold-out{color:#9aa6b2;background:#f4f6f8;border-color:#e3e8ee;text-decoration:line-through;cursor:not-allowed}
+.product-card.is-sold-out .product-art img{opacity:.45;filter:grayscale(.6)}
+.sold-out-ribbon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1f2a37;color:#fff;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.add-btn.sold-out-btn,.product-bottom .add-btn.sold-out-btn{justify-content:center;background:#e9edf2!important;color:#6b7785!important;box-shadow:none;cursor:not-allowed}
+
+.cart-lines{display:grid;gap:4px;margin-bottom:8px;font-size:13.5px;color:#4a5b6b}
+.cart-lines div{display:flex;justify-content:space-between}
+.cart-note strong{color:#7a4500}
+
+.saved-details[hidden]{display:none}
+.saved-details{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#eef8f2;color:#17633a;font-size:13px;font-weight:600}
+.saved-details button{border:0;background:none;padding:0;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.checkout-summary{margin:16px 0 12px;padding:12px 14px;border:1px solid #e3ecf4;border-radius:12px;background:#f7fafd;display:grid;gap:6px;font-size:14px;color:#4a5b6b}
+.checkout-summary div{display:flex;justify-content:space-between;gap:10px}
+.checkout-summary .summary-total{padding-top:6px;border-top:1px dashed #cfdbe8;color:#0a2a52;font-size:15px}
+.checkout-summary .summary-total strong{font-size:18px}
+.summary-warn{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--accent-soft);color:#7a4500;font-size:13px;font-weight:600}
+.customer-submit:disabled{opacity:.5;cursor:not-allowed}
+.track-btn{display:block;margin:0 0 10px;padding:12px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-weight:800;text-align:center;text-decoration:none}
+
+.orders-list{max-width:760px;margin:0 auto;padding:0 20px 50px;display:grid;gap:14px}
+.my-order{background:#fff;border:1px solid #e3ecf4;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(11,79,158,.06)}
+.my-order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.my-order-head strong{display:block;font-size:15px;color:#0a2a52;letter-spacing:.3px}
+.my-order-head small{color:#6b7785;font-size:12.5px}
+.status-pill{flex:none;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;background:#eaf2fb;color:var(--brand)}
+.status-confirmed{background:#fff3d6;color:#7a4500}
+.status-delivered{background:#e5f6ec;color:#17633a}
+.status-cancelled{background:#fdecec;color:#a1262a}
+.order-steps{list-style:none;display:flex;margin:16px 0 12px;padding:0;counter-reset:step}
+.order-steps li{flex:1;position:relative;padding-top:24px;text-align:center;font-size:11.5px;font-weight:600;color:#9aa6b2}
+.order-steps li::before{content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:#dfe6ee;z-index:1}
+.order-steps li+li::after{content:"";position:absolute;top:10px;right:50%;width:100%;height:3px;background:#dfe6ee}
+.order-steps li.done{color:#17633a}
+.order-steps li.done::before{background:#20a765}
+.order-steps li.done+li.done::after{background:#20a765}
+.order-steps li.current{color:#0a2a52;font-weight:800}
+.order-steps li.current::before{box-shadow:0 0 0 4px rgba(32,167,101,.2)}
+.order-cancelled{margin:12px 0;color:#a1262a;font-size:13px}
+.my-order-items{margin:0 0 12px;padding:10px 0 0 18px;border-top:1px solid #eef2f6;font-size:13px;color:#4a5b6b;display:grid;gap:3px}
+.my-order-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.my-order-foot a{color:#1fa855;font-weight:700;text-decoration:none}
+.empty-orders{text-align:center;padding:30px 10px;color:#6b7785}
+.empty-orders .primary-btn{background:var(--brand);color:#fff}
+@media(max-width:620px){
+  .orders-list{padding:0 14px 30px}
+  .order-steps li{font-size:10.5px}
+}

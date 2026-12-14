@@ -32,6 +32,7 @@ const packLabel = (size, unit = "ml") => {
   if (unit === "g") return size >= 1000 && size % 1000 === 0 ? `${size / 1000} kg` : `${size} g`;
   return size >= 1000 && size % 1000 === 0 ? `${size / 1000} litre` : `${size} ml`;
 };
+const isSoldOut = (p, size) => !!(p && p.soldOut && p.soldOut[size]);
 const sizesOf = p => Object.keys(p.prices).map(Number).filter(n => n > 0).sort((a, b) => a - b);
 const formatBytes = n => n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
 
@@ -45,7 +46,8 @@ function buildPriceIndex(list) {
   const index = {};
   list.forEach(p => {
     index[p.id] = {};
-    Object.entries(p.prices).forEach(([size, price]) => { if (price > 0) index[p.id]["ml" + Number(size)] = Number(price); });
+    // Sold-out sizes are left out, so the database rules refuse orders for them.
+    Object.entries(p.prices).forEach(([size, price]) => { if (price > 0 && !isSoldOut(p, size)) index[p.id]["ml" + Number(size)] = Number(price); });
   });
   return index;
 }
@@ -271,12 +273,13 @@ function renderAdminProductList() {
     const heavyWarning = imageBytes > LARGE_IMAGE_BYTES
       ? `<div class="admin-warning">⚠️ This photo is ${formatBytes(imageBytes)} and slows the store down for every visitor. Tap “Replace photo” and upload it again: it will be shrunk automatically.</div>`
       : "";
+    const allSoldOut = sizesOf(p).length > 0 && sizesOf(p).every(ml => isSoldOut(p, ml));
     return `
-      <div class="admin-prod-card" data-admin-card="${id}">
+      <div class="admin-prod-card${allSoldOut ? " is-sold-out" : ""}" data-admin-card="${id}">
         <div class="admin-prod-head">
           <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.en)}" class="admin-prod-thumb">
           <div class="admin-prod-titles">
-            <h4>${escapeHtml(p.name)} (${escapeHtml(p.en)})</h4>
+            <h4>${escapeHtml(p.name)} (${escapeHtml(p.en)})${allSoldOut ? ' <span class="admin-soldout-badge">Out of stock</span>' : ""}</h4>
             <small>${escapeHtml(p.desc || "")}</small>
           </div>
           <button type="button" class="btn-danger" data-delete-prod="${id}" title="Remove product">🗑️</button>
@@ -299,6 +302,7 @@ function renderAdminProductList() {
                 <span class="rupee-sym">₹</span>
                 <input type="number" inputmode="numeric" min="0" data-prod-id="${id}" data-prod-ml="${ml}" value="${p.prices[ml] ?? ""}" placeholder="Price">
               </div>
+              <label class="soldout-toggle"><input type="checkbox" data-soldout-prod="${id}" data-soldout-ml="${ml}"${isSoldOut(p, ml) ? " checked" : ""}> Sold out</label>
             </div>`).join("")}
         </div>
         <div class="admin-prod-actions">
@@ -320,6 +324,17 @@ function readPricesFromInputs(prodId) {
   });
   return newPrices;
 }
+function readSoldOutFromInputs(prodId) {
+  const soldOut = {};
+  adminProductListEl.querySelectorAll("[data-soldout-prod]").forEach(box => {
+    if (box.dataset.soldoutProd === prodId && box.checked) soldOut[box.dataset.soldoutMl] = true;
+  });
+  return soldOut;
+}
+function applySoldOut(product) {
+  const soldOut = readSoldOutFromInputs(product.id);
+  if (Object.keys(soldOut).length) product.soldOut = soldOut; else delete product.soldOut;
+}
 function readUnitFromInput(prodId) {
   return [...adminProductListEl.querySelectorAll("[data-unit-prod]")].find(s => s.dataset.unitProd === prodId)?.value;
 }
@@ -333,6 +348,7 @@ adminProductListEl.addEventListener("click", e => {
     if (!Object.keys(newPrices).length) { showToast("Please enter at least one valid price."); return; }
     product.prices = newPrices;
     product.unit = readUnitFromInput(product.id) || unitOf(product);
+    applySoldOut(product);
     saveProductsToSystem(products).then(ok => { if (ok) showToast(`Prices updated for ${product.en} 💰`); });
     return;
   }
@@ -368,6 +384,19 @@ adminProductListEl.addEventListener("click", e => {
 });
 
 adminProductListEl.addEventListener("change", async e => {
+  // Ticking "Sold out" saves straight away (together with any prices typed on that card).
+  const box = e.target.closest("[data-soldout-prod]");
+  if (box) {
+    const product = products.find(item => item.id === box.dataset.soldoutProd);
+    if (!product) return;
+    const newPrices = readPricesFromInputs(product.id);
+    if (Object.keys(newPrices).length) product.prices = newPrices;
+    product.unit = readUnitFromInput(product.id) || unitOf(product);
+    applySoldOut(product);
+    const label = `${product.en} ${packLabel(Number(box.dataset.soldoutMl), unitOf(product))}`;
+    saveProductsToSystem(products).then(ok => { if (ok) showToast(box.checked ? `${label} marked sold out` : `${label} is back in stock ✓`); });
+    return;
+  }
   const input = e.target.closest("[data-photo-prod]");
   if (!input) return;
   const file = input.files && input.files[0];
@@ -387,6 +416,7 @@ $("#saveAllPricesBtn").addEventListener("click", () => {
     const newPrices = readPricesFromInputs(p.id);
     if (Object.keys(newPrices).length > 0) p.prices = newPrices;
     p.unit = readUnitFromInput(p.id) || unitOf(p);
+    applySoldOut(p);
   });
   saveProductsToSystem(products).then(ok => { if (ok) showToast("All prices saved 💾"); });
 });
@@ -454,6 +484,38 @@ $("#adminAddProductForm").addEventListener("submit", e => {
 
 /* ---------- Settings tab ---------- */
 
+// Delivery charge and minimum order, read by the shop from /settings/delivery.
+const deliveryFields = { deliveryCharge: "#setDeliveryCharge", freeDeliveryAbove: "#setFreeAbove", minOrder: "#setMinOrder" };
+let deliveryRef = null;
+function subscribeDeliverySettings() {
+  if (deliveryRef || !firebaseDb) return;
+  deliveryRef = firebaseDb.ref("settings/delivery");
+  deliveryRef.on("value", snap => {
+    const v = snap.val() || {};
+    Object.entries(deliveryFields).forEach(([key, sel]) => {
+      if (document.activeElement !== $(sel)) $(sel).value = v[key] ? v[key] : "";
+    });
+  }, err => console.warn("Could not read delivery settings:", err && err.code));
+}
+function unsubscribeDeliverySettings() {
+  if (deliveryRef) deliveryRef.off();
+  deliveryRef = null;
+}
+$("#deliverySettingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const data = {};
+  Object.entries(deliveryFields).forEach(([key, sel]) => { data[key] = Math.max(0, Math.round(Number($(sel).value) || 0)); });
+  if (data.deliveryCharge > 1000 || data.freeDeliveryAbove > 100000 || data.minOrder > 100000) { alert("Those amounts look too large. Please check them."); return; }
+  try {
+    await firebaseDb.ref("settings/delivery").set(data);
+    showNotice("");
+    showToast("Delivery settings saved 🚚");
+  } catch (err) {
+    console.error("Could not save delivery settings:", err);
+    showNotice("Delivery settings were <strong>not saved</strong>. Publish the latest <strong>database.rules.json</strong> in the Firebase console (it adds the <code>settings</code> section), then try again.");
+  }
+});
+
 $("#adminChangePasswordForm").addEventListener("submit", async e => {
   e.preventDefault();
   const cur = $("#currentAdminPwd").value;
@@ -492,9 +554,11 @@ window.addEventListener("DOMContentLoaded", () => {
       $("#adminWho").textContent = user.email;
       setView("app");
       subscribeProducts();
+      subscribeDeliverySettings();
     } else {
       $("#adminWho").textContent = "Products & prices";
       unsubscribeProducts();
+      unsubscribeDeliverySettings();
       showNotice("");
       setView("login");
     }

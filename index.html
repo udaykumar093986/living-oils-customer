@@ -19,7 +19,7 @@
 <link rel="preload" as="image" href="assets/banner-800.webp" imagesrcset="assets/banner-800.webp 800w, assets/banner-1600.webp 1600w" imagesizes="100vw" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -66,6 +66,7 @@
   <a href="#products" class="tab-link" data-page="products">Products</a>
   <a href="#about" class="tab-link" data-page="about">About</a>
   <a href="#contact" class="tab-link" data-page="contact">Contact</a>
+  <a href="#orders" class="tab-link" data-page="orders">My orders</a>
 </nav>
 
 <div class="page" id="page-products" data-page="products">
@@ -159,6 +160,11 @@
   <section class="map-section"><iframe title="Living Oils location on Google Maps" src="https://maps.google.com/maps?q=Living+Oils+Store@14.4254953,79.9703029&z=18&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></section>
 </div>
 
+<div class="page" id="page-orders" data-page="orders" hidden>
+  <section class="page-hero"><span class="eyebrow">MY ORDERS</span><h2>Your orders</h2><p>Orders placed from this phone or computer, with their latest status from our store.</p></section>
+  <section class="orders-list" id="ordersList" aria-live="polite"></section>
+</div>
+
 <div class="page" id="page-privacy" data-page="privacy" hidden>
   <section class="page-hero"><span class="eyebrow">PRIVACY</span><h2>Privacy policy</h2><p>How we use the details you share when you order.</p></section>
   <section class="policy">
@@ -167,7 +173,7 @@
     <h3>How we use it</h3>
     <p>Only to confirm, prepare and deliver your order and to contact you about it. We do not sell or share your details with anyone for marketing.</p>
     <h3>Where it is stored</h3>
-    <p>Orders are stored securely in our order system (Google Firebase) and can only be seen by the store. Your cart is saved on your own device so it isn't lost if you close the page.</p>
+    <p>Orders are stored securely in our order system (Google Firebase) and can only be seen by the store. Your cart, your delivery details and a list of your recent orders are saved on your own device, so you don't have to type them again and can check your order status. You can remove your saved details at checkout with "Forget my details".</p>
     <h3>Your choices</h3>
     <p>To have your order details removed, call or WhatsApp us on <a href="tel:+919676274545">+91 96762 74545</a>.</p>
   </section>
@@ -192,7 +198,7 @@
     <div>
       <h3 class="footer-title">Links</h3>
       <p><a href="#shop">Products</a> · <a href="#about">About</a> · <a href="#contact">Contact</a></p>
-      <p><a href="#faq">FAQ</a> · <a href="#privacy">Privacy policy</a></p>
+      <p><a href="#orders">My orders</a> · <a href="#faq">FAQ</a> · <a href="#privacy">Privacy policy</a></p>
     </div>
   </div>
   <p class="footer-copy">© <span id="year">2026</span> Living Oils, Nellore.</p>
@@ -216,9 +222,9 @@
     <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="23" height="23"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.2-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7 0a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.3 1.4 3.6c.2.2 2.4 3.7 5.8 5.1 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5l-.6-.3z"/></svg></span>
     <span class="nav-label">WhatsApp</span>
   </a>
-  <a href="#about" class="bottom-nav-btn nav-btn-about">
-    <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg></span>
-    <span class="nav-label">About</span>
+  <a href="#orders" class="bottom-nav-btn nav-btn-orders">
+    <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg></span>
+    <span class="nav-label">Orders</span>
   </a>
   <a href="#contact" class="bottom-nav-btn nav-btn-contact">
     <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.5v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 3.7 2 2 0 0 1 3.1 1.5h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.1 9.4a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></span>
@@ -234,13 +240,14 @@
 <aside class="cart-panel" id="cartPanel" aria-label="Shopping cart" aria-hidden="true">
   <div class="cart-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your cart</h2></div><button id="closeCart" class="icon-btn" type="button" aria-label="Close cart">×</button></div>
   <div id="cartItems" class="cart-items"></div>
-  <div class="cart-bottom"><div class="total-row"><span>Estimated total</span><strong id="cartTotal">₹0</strong></div><p class="cart-note">Free store pickup &amp; local Nellore delivery. We'll confirm your order by phone or WhatsApp.</p><button class="checkout-btn" id="checkoutBtn" type="button">Proceed to Checkout <span>→</span></button></div>
+  <div class="cart-bottom"><div class="cart-lines"><div><span>Items</span><span id="cartSubtotal">₹0</span></div><div><span>Home delivery</span><span id="cartDelivery">Free</span></div></div><div class="total-row"><span>Total</span><strong id="cartTotal">₹0</strong></div><p class="cart-note" id="cartNote"></p><button class="checkout-btn" id="checkoutBtn" type="button">Proceed to Checkout <span>→</span></button></div>
 </aside>
 
 <div class="customer-modal" id="customerModal" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle" aria-hidden="true">
   <div class="customer-modal-card">
     <div class="customer-modal-head"><div><span class="eyebrow">ALMOST THERE</span><h2 id="customerModalTitle">Your details</h2></div><button id="closeCustomerModal" class="icon-btn" type="button" aria-label="Close delivery details">×</button></div>
     <p class="customer-modal-note">We'll call or WhatsApp you on this number to confirm your order.</p>
+    <p class="saved-details" id="savedDetailsNote" hidden>✓ Filled in from your last order. <button type="button" id="forgetDetailsBtn">Forget my details</button></p>
     <form id="customerDetailsForm" novalidate>
       <label for="customerName">Name</label>
       <input id="customerName" name="name" type="text" autocomplete="name" maxlength="100" required>
@@ -259,6 +266,7 @@
           <div><label for="customerLandmark">Landmark <small>(optional)</small></label><input id="customerLandmark" name="landmark" type="text" maxlength="120"></div>
         </div>
       </div>
+      <div class="checkout-summary" id="checkoutSummary" aria-live="polite"></div>
       <button class="checkout-btn customer-submit" id="submitOrderBtn" type="submit">Place Order <span>✓</span></button>
     </form>
   </div>
@@ -276,6 +284,7 @@
       <div id="successOrderTotal" class="order-box-total">Total: ₹0</div>
     </div>
     <p class="modal-text small">We'll call or message <strong id="successPhone"></strong> to confirm your order and delivery time.</p>
+    <a class="track-btn" id="trackOrderLink" href="#orders">Track this order in My orders</a>
     <a class="whatsapp-btn" id="successWhatsApp" href="https://wa.me/919676274545" target="_blank" rel="noopener">Send order details on WhatsApp</a>
     <button class="checkout-btn" id="closeSuccessBtn" type="button" style="justify-content:center;margin-top:10px;">Continue shopping</button>
   </div>
@@ -295,7 +304,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="firebase-config.js?v=42"></script>
+<script src="app.js?v=42"></script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body></html>
