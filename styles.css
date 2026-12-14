@@ -540,3 +540,62 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
   .filter{padding:6px 10px}
   .sort-box select{max-width:120px}
 }
+
+/* ===== Ordering UX: size chips, card stepper, phone cart bar, phone banner ===== */
+.size-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.size-chip{flex:1 1 0;min-width:0;min-height:36px;padding:6px 4px;border:1.5px solid #d5e1ee;border-radius:9px;background:#fff;color:#33475b;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;position:relative;transition:border-color .15s,background .15s,color .15s;-webkit-tap-highlight-color:transparent}
+.size-chip:hover{border-color:var(--brand)}
+.size-chip.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.size-chip[data-in-cart]::after{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+.size-chip:focus-visible,.card-stepper button:focus-visible{outline:3px solid rgba(11,79,158,.3);outline-offset:1px}
+.card-stepper{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:3px;border:1.5px solid var(--brand);border-radius:10px;background:var(--brand-soft)}
+.card-stepper button{flex:none;width:38px;height:36px;border:0;border-radius:8px;background:var(--brand);color:#fff;font:inherit;font-size:20px;font-weight:700;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card-stepper button:active{transform:scale(.94)}
+.card-stepper span{flex:1;min-width:0;text-align:center;font-size:12.5px;font-weight:650;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-stepper b{font-size:15px}
+.card-stepper i{font-style:normal}
+.cart-bar,.hero-mobile{display:none}
+
+@media(max-width:620px){
+  .size-chip{font-size:12px;min-height:34px}
+  .card-stepper{min-height:40px}
+  .card-stepper button{width:34px;height:32px}
+  .card-stepper span{font-size:13px}
+  .card-stepper .step-word{display:none}
+
+  /* Sticky cart bar above the bottom menu */
+  .cart-bar:not([hidden]){display:flex;position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:24;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 10px 8px 16px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:inherit;box-shadow:0 10px 24px rgba(11,40,80,.28);cursor:pointer;animation:cartBarIn .25s ease-out}
+  .cart-bar-info{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+  .cart-bar-info b{font-size:12px;font-weight:650;opacity:.85}
+  .cart-bar-info span{font-size:17px;font-weight:800}
+  .cart-bar-cta{background:#fff;color:var(--brand);padding:9px 14px;border-radius:10px;font-size:14px;font-weight:800;white-space:nowrap}
+  .cart-open .cart-bar{display:none!important}
+  body.has-cart-bar{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+  body.has-cart-bar .toast{bottom:calc(132px + env(safe-area-inset-bottom))!important}
+
+  /* Banner made for phones */
+  .hero-banner{background:linear-gradient(135deg,#0b4f9e 0%,#083d7a 100%)!important}
+  .hero-banner-link{display:none!important}
+  .hero-mobile{display:flex;align-items:center;gap:8px;width:100%;padding:18px 12px 18px 16px;color:#fff;position:relative;overflow:hidden}
+  .hero-mobile::before{content:"";position:absolute;right:-60px;top:-40px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(245,159,0,.35),rgba(245,159,0,0) 70%)}
+  .hero-mobile-copy{flex:1;min-width:0;position:relative}
+  .hero-mobile-eyebrow{display:inline-block;font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#ffd666}
+  .hero-mobile-title{margin:6px 0 10px;font-size:22px;line-height:1.18;font-weight:800;letter-spacing:-.4px}
+  .hero-mobile-points{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:4px;font-size:12px;opacity:.95}
+  .hero-mobile-points li::before{content:"✓";color:#ffd666;font-weight:800;margin-right:6px}
+  .hero-mobile-cta{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:11px;background:var(--accent);color:#0a2a52;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+  .hero-mobile-cta:active{transform:scale(.97)}
+  .hero-mobile-art{flex:none;width:118px;height:150px;border-radius:18px;background:#fff;display:grid;place-items:center;overflow:hidden;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.25);transform:rotate(3deg)}
+  .hero-mobile-art img{width:100%;height:100%;object-fit:contain;padding:6px}
+  /* The banner now carries the headline on phones; keep it for screen readers and search */
+  .section-head h1,.section-head .section-sub{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .section-head .search-pro{margin-top:0}
+  main{padding-top:14px!important}
+}
+@media(max-width:360px){
+  .hero-mobile-title{font-size:19px}
+  .hero-mobile-art{width:96px;height:124px}
+  .size-chip{font-size:11px}
+}
+@keyframes cartBarIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.cart-bar{animation:none!important}}

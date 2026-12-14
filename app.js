@@ -66,6 +66,15 @@ const search = document.querySelector("#searchInput");
 const navCount = document.querySelector("#navCount");
 const headerCartCount = document.querySelector("#headerCartCount");
 let filter = "all", sortMode = "featured", toastTimer;
+// Pack size each customer has picked on each card, kept across re-renders and live price updates.
+const selectedSize = {};
+const qtyInCart = (id, size) => cart[`${id}__${size}`] || 0;
+// Picked size first; otherwise a size already in the cart (so its stepper shows); otherwise 1 litre / largest.
+const chosenSize = p => {
+  const s = sizesOf(p);
+  if (s.includes(selectedSize[p.id])) return selectedSize[p.id];
+  return s.find(size => qtyInCart(p.id, size)) ?? defaultSizeOf(p);
+};
 
 /* ---------- Storefront rendering ---------- */
 
@@ -97,11 +106,8 @@ function renderProducts() {
 
   grid.innerHTML = shown.map(p => {
     const id = escapeHtml(p.id), en = escapeHtml(p.en);
-    const sizes = sizesOf(p);
-    const defaultSize = defaultSizeOf(p);
-    // The price lives on the Add button and follows the selected pack size.
-    // Pack size + button sit at the bottom of the card so every card's button lines up.
-    return `<article class="product-card">
+    // Pack size chips + Add button (or a − qty + stepper once it is in the cart) sit at the bottom so buttons line up.
+    return `<article class="product-card" data-card="${id}">
       <div class="product-art">
         <img class="product-image-contain" src="${escapeHtml(p.image)}" alt="${en}" loading="lazy" decoding="async" width="480" height="640">
       </div>
@@ -109,16 +115,49 @@ function renderProducts() {
         <div class="product-meta"><span class="product-en">${en}</span>${p.popular ? '<span class="badge-popular badge-inline">★ Popular</span>' : ""}</div>
         <h3 lang="te">${escapeHtml(p.name)}</h3>
         <p>${escapeHtml(p.desc || "")}</p>
-        <div class="product-bottom">
-          <label class="size-label" for="size-${id}">Pack size</label>
-          <select class="size-select" id="size-${id}" data-size="${id}" aria-label="Choose pack size for ${en}">
-            ${sizes.map(s => `<option value="${s}"${s === defaultSize ? " selected" : ""}>${productPackLabel(p, s)} — ${money(packPrice(p, s))}</option>`).join("")}
-          </select>
-          <button class="add-btn" type="button" data-add="${id}" aria-label="Add ${en} to cart"><span>＋ Add</span><span class="add-price" data-card-price="${id}">${money(packPrice(p, defaultSize))}</span></button>
-        </div>
+        <div class="product-bottom">${cardBottomHtml(p)}</div>
       </div>
     </article>`;
   }).join("") || '<p class="empty-state">No products found. Try another search.</p>';
+}
+
+function cardBottomHtml(p) {
+  const id = escapeHtml(p.id), en = escapeHtml(p.en);
+  const sizes = sizesOf(p);
+  const size = chosenSize(p);
+  const qty = qtyInCart(p.id, size);
+  const label = escapeHtml(productPackLabel(p, size));
+  const chips = `<div class="size-chips" role="group" aria-label="Pack size for ${en}">
+    ${sizes.map(s => `<button type="button" class="size-chip${s === size ? " active" : ""}" data-chip="${id}" data-ml="${s}" aria-pressed="${s === size}"${qtyInCart(p.id, s) ? ' data-in-cart="true"' : ""}>${escapeHtml(productPackLabel(p, s))}</button>`).join("")}
+  </div>`;
+  const action = qty
+    ? `<div class="card-stepper" aria-label="${en} ${label} in cart">
+        <button type="button" data-step="${id}" data-delta="-1" aria-label="Remove one ${en} ${label}">−</button>
+        <span><b>${qty}</b><i class="step-word"> in cart</i> · ${money(packPrice(p, size) * qty)}</span>
+        <button type="button" data-step="${id}" data-delta="1" aria-label="Add one more ${en} ${label}">+</button>
+      </div>`
+    : `<button class="add-btn" type="button" data-add="${id}" aria-label="Add ${en} ${label} to cart"><span>＋ Add</span><span class="add-price">${money(packPrice(p, size))}</span></button>`;
+  return chips + action;
+}
+
+// Redraw just the bottom of the cards (keeps scroll position and focus on the tapped control).
+function refreshCards(onlyId) {
+  grid.querySelectorAll("[data-card]").forEach(card => {
+    const id = card.dataset.card;
+    if (onlyId && id !== onlyId) return;
+    const p = products.find(x => x.id === id);
+    const bottom = card.querySelector(".product-bottom");
+    if (!p || !bottom) return;
+    const focused = document.activeElement && bottom.contains(document.activeElement) ? document.activeElement : null;
+    const focusKey = focused ? (focused.dataset.ml ? "chip" + focused.dataset.ml : focused.dataset.delta ? "step" + focused.dataset.delta : "add") : null;
+    bottom.innerHTML = cardBottomHtml(p);
+    if (focusKey) {
+      const target = focusKey.startsWith("chip") ? bottom.querySelector(`[data-ml="${focusKey.slice(4)}"]`)
+        : focusKey.startsWith("step") ? (bottom.querySelector(`[data-delta="${focusKey.slice(4)}"]`) || bottom.querySelector("[data-add]"))
+        : (bottom.querySelector('[data-delta="1"]') || bottom.querySelector("[data-add]"));
+      target?.focus();
+    }
+  });
 }
 
 function updateProductSchema() {
@@ -203,6 +242,16 @@ function renderCart() {
   document.querySelector("#headerCart")?.setAttribute("aria-label", label);
   document.querySelector("#cartNav")?.setAttribute("aria-label", label);
   document.querySelector("#checkoutBtn").disabled = !entries.length;
+
+  // Sticky "View cart" bar for phones.
+  const bar = document.querySelector("#cartBar");
+  if (bar) {
+    bar.hidden = !itemCount;
+    document.body.classList.toggle("has-cart-bar", itemCount > 0);
+    document.querySelector("#cartBarCount").textContent = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
+    document.querySelector("#cartBarTotal").textContent = money(total);
+  }
+  refreshCards();
 }
 
 function isCartOpen() {
@@ -223,29 +272,31 @@ function toggleCart() {
 
 /* ---------- Storefront events ---------- */
 
-grid.addEventListener("change", e => {
-  const select = e.target.closest("[data-size]");
-  if (!select) return;
-  const product = products.find(p => p.id === select.dataset.size);
-  const priceTag = [...grid.querySelectorAll("[data-card-price]")].find(el => el.dataset.cardPrice === select.dataset.size);
-  if (!product || !priceTag) return;
-  const ml = Number(select.value);
-  priceTag.textContent = money(packPrice(product, ml));
-});
-
-grid.addEventListener("click", e => {
-  const b = e.target.closest("[data-add]");
-  if (!b) return;
-  const id = b.dataset.add;
-  const product = products.find(p => p.id === id);
-  if (!product) return;
-  const select = [...grid.querySelectorAll("[data-size]")].find(el => el.dataset.size === id);
-  const ml = Number(select?.value || defaultSizeOf(product));
-  const key = `${id}__${ml}`;
-  cart[key] = (cart[key] || 0) + 1;
+function changeQty(product, ml, delta) {
+  const key = `${product.id}__${ml}`;
+  cart[key] = (cart[key] || 0) + delta;
+  if (cart[key] <= 0) delete cart[key];
   saveCart();
   renderCart();
-  showToast(`✓ ${product.en} (${productPackLabel(product, ml)}) added to cart`);
+}
+
+grid.addEventListener("click", e => {
+  const chip = e.target.closest("[data-chip]");
+  if (chip) {
+    selectedSize[chip.dataset.chip] = Number(chip.dataset.ml);
+    refreshCards(chip.dataset.chip);
+    return;
+  }
+  const b = e.target.closest("[data-add],[data-step]");
+  if (!b) return;
+  const id = b.dataset.add || b.dataset.step;
+  const product = products.find(p => p.id === id);
+  if (!product) return;
+  const ml = chosenSize(product);
+  selectedSize[id] = ml; // stay on this size even when its quantity drops to zero
+  const delta = b.dataset.add ? 1 : Number(b.dataset.delta);
+  changeQty(product, ml, delta);
+  if (b.dataset.add) showToast(`✓ ${product.en} (${productPackLabel(product, ml)}) added to cart`);
 });
 
 document.querySelector("#cartItems").addEventListener("click", e => {
@@ -279,6 +330,7 @@ document.querySelector("#sortSelect")?.addEventListener("change", e => {
 });
 document.querySelector("#cartNav")?.addEventListener("click", toggleCart);
 document.querySelector("#headerCart")?.addEventListener("click", toggleCart);
+document.querySelector("#cartBar")?.addEventListener("click", openCart);
 document.querySelector("#closeCart").addEventListener("click", closeCart);
 document.querySelector("#cartBackdrop").addEventListener("click", closeCart);
 document.querySelectorAll(".bottom-nav a").forEach(link => {
@@ -475,16 +527,7 @@ customerForm.addEventListener("submit", async e => {
 function applyCatalog(list) {
   products = list;
   catalogReady = true;
-  const selectedSizes = {};
-  grid.querySelectorAll("[data-size]").forEach(s => { selectedSizes[s.dataset.size] = s.value; });
   renderProducts();
-  Object.entries(selectedSizes).forEach(([id, value]) => {
-    const sel = [...grid.querySelectorAll("[data-size]")].find(el => el.dataset.size === id);
-    if (sel && [...sel.options].some(o => o.value === value)) {
-      sel.value = value;
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  });
   renderCart();
   updateProductSchema();
 }
