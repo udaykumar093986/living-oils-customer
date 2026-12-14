@@ -16,10 +16,10 @@
 <meta property="og:locale" content="en_IN">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" href="assets/living-oils-logo.jpg">
-<link rel="preload" as="image" href="assets/banner-800.webp" imagesrcset="assets/banner-800.webp 800w, assets/banner-1600.webp 1600w" imagesizes="100vw" type="image/webp">
+<link rel="preload" as="image" media="(min-width:621px)" href="assets/banner-800.webp" imagesrcset="assets/banner-800.webp 800w, assets/banner-1600.webp 1600w" imagesizes="100vw" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=39">
+<link rel="stylesheet" href="styles.css?v=40">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -72,10 +72,25 @@
 <section class="hero-banner" id="banner">
   <a href="#shop" class="hero-banner-link" aria-label="Shop Living Oils products">
     <picture>
+      <!-- Phones get the text banner below instead, so skip downloading the wide image there. -->
+      <source media="(max-width:620px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
       <source type="image/webp" srcset="assets/banner-800.webp 800w, assets/banner-1600.webp 1600w" sizes="100vw">
       <img src="assets/banner.jpg" alt="Living Oils wood-pressed cooking oils. FSSAI registration 20126181001504. Call 96762 74545." class="hero-banner-img" width="1600" height="533" fetchpriority="high">
     </picture>
   </a>
+  <div class="hero-mobile">
+    <div class="hero-mobile-copy">
+      <span class="hero-mobile-eyebrow">Wood-pressed in Nellore</span>
+      <p class="hero-mobile-title">Pure cooking oils, pressed the traditional way</p>
+      <ul class="hero-mobile-points">
+        <li>No chemicals, not refined</li>
+        <li>FSSAI registered</li>
+        <li>Pickup or local delivery</li>
+      </ul>
+      <a class="hero-mobile-cta" href="#shop">Shop now <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-mobile-art" aria-hidden="true"><img src="assets/groundnut-product.jpg" alt="" width="480" height="640" decoding="async"></div>
+  </div>
 </section>
 <main aria-labelledby="productsTitle">
   <div class="section-head" id="products">
@@ -225,6 +240,10 @@
     <span class="nav-label">Contact</span>
   </a>
 </nav>
+<button type="button" class="cart-bar" id="cartBar" hidden aria-label="View cart">
+  <span class="cart-bar-info"><b id="cartBarCount">0 items</b><span id="cartBarTotal">₹0</span></span>
+  <span class="cart-bar-cta">View cart <span aria-hidden="true">→</span></span>
+</button>
 <div class="toast" id="toast" role="status"></div>
 <div class="cart-backdrop" id="cartBackdrop"></div>
 <aside class="cart-panel" id="cartPanel" aria-label="Shopping cart" aria-hidden="true">
@@ -291,7 +310,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="firebase-config.js?v=40"></script>
+<script src="app.js?v=40"></script>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body></html>
