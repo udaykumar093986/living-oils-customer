@@ -16,6 +16,8 @@ const DEFAULT_PRODUCTS = [
 
 const CATALOG_CACHE_KEY = "living_oils_catalog_v1";
 const CART_KEY = "living_oils_cart_v1";
+const CUSTOMER_KEY = "living_oils_customer_v1";
+const SETTINGS_CACHE_KEY = "living_oils_settings_v1";
 
 /* ---------- Small helpers ---------- */
 
@@ -44,6 +46,10 @@ const productPackLabel = (p, size) => packLabel(size, unitOf(p));
 const packPrice = (product, size) => product.prices[size] ?? null;
 const sizesOf = p => Object.keys(p.prices).map(Number).filter(n => n > 0).sort((a, b) => a - b);
 const defaultSizeOf = p => { const s = sizesOf(p); return s.includes(1000) ? 1000 : (s.length ? s[s.length - 1] : 1000); };
+// Sold-out pack sizes are set in the admin page (product.soldOut = { "500": true }).
+const isSoldOut = (p, size) => !!(p && p.soldOut && p.soldOut[size]);
+const availableSizes = p => sizesOf(p).filter(s => !isSoldOut(p, s));
+const isFullySoldOut = p => availableSizes(p).length === 0;
 const startingPrice = p => {
   const values = Object.values(p.prices).filter(v => v > 0);
   return values.length ? Math.min(...values) : Infinity;
@@ -56,6 +62,16 @@ const cachedCatalog = normalizeProducts(storageGet(CATALOG_CACHE_KEY));
 let products = cachedCatalog.length ? cachedCatalog : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
 // Show real prices straight away if we have a saved copy; otherwise show placeholders until the live catalog arrives.
 let catalogReady = cachedCatalog.length > 0;
+
+// Delivery charge and minimum order, set in the admin page (/settings/delivery). All 0 = free delivery, no minimum.
+let shopSettings = { deliveryCharge: 0, freeDeliveryAbove: 0, minOrder: 0, ...(storageGet(SETTINGS_CACHE_KEY) || {}) };
+const num = v => Math.max(0, Number(v) || 0);
+function deliveryChargeFor(subtotal, isDelivery = true) {
+  const charge = num(shopSettings.deliveryCharge), freeAbove = num(shopSettings.freeDeliveryAbove);
+  if (!isDelivery || !charge) return 0;
+  return freeAbove && subtotal >= freeAbove ? 0 : charge;
+}
+const minDeliveryOrder = () => num(shopSettings.minOrder);
 
 const savedCart = storageGet(CART_KEY);
 const cart = savedCart && typeof savedCart === "object" ? savedCart : {};
@@ -71,9 +87,12 @@ const selectedSize = {};
 const qtyInCart = (id, size) => cart[`${id}__${size}`] || 0;
 // Picked size first; otherwise a size already in the cart (so its stepper shows); otherwise 1 litre / largest.
 const chosenSize = p => {
-  const s = sizesOf(p);
+  const s = availableSizes(p);
+  if (!s.length) return defaultSizeOf(p);
   if (s.includes(selectedSize[p.id])) return selectedSize[p.id];
-  return s.find(size => qtyInCart(p.id, size)) ?? defaultSizeOf(p);
+  const inCart = s.find(size => qtyInCart(p.id, size));
+  if (inCart) return inCart;
+  return s.includes(1000) ? 1000 : s[s.length - 1];
 };
 
 /* ---------- Storefront rendering ---------- */
@@ -101,15 +120,18 @@ function renderProducts() {
     "name-desc": (a, b) => b.en.localeCompare(a.en)
   };
   if (sorters[sortMode]) shown.sort(sorters[sortMode]);
+  shown.sort((a, b) => isFullySoldOut(a) - isFullySoldOut(b)); // out-of-stock products go last
+
   const countEl = document.querySelector("#resultCount");
   if (countEl) countEl.textContent = `Showing ${shown.length} ${shown.length === 1 ? "product" : "products"}`;
 
   grid.innerHTML = shown.map(p => {
     const id = escapeHtml(p.id), en = escapeHtml(p.en);
     // Pack size chips + Add button (or a − qty + stepper once it is in the cart) sit at the bottom so buttons line up.
-    return `<article class="product-card" data-card="${id}">
+    return `<article class="product-card${isFullySoldOut(p) ? " is-sold-out" : ""}" data-card="${id}">
       <div class="product-art">
         <img class="product-image-contain" src="${escapeHtml(p.image)}" alt="${en}" loading="lazy" decoding="async" width="480" height="640">
+        ${isFullySoldOut(p) ? '<span class="sold-out-ribbon">Out of stock</span>' : ""}
       </div>
       <div class="product-info">
         <div class="product-meta"><span class="product-en">${en}</span>${p.popular ? '<span class="badge-popular badge-inline">★ Popular</span>' : ""}</div>
@@ -128,8 +150,11 @@ function cardBottomHtml(p) {
   const qty = qtyInCart(p.id, size);
   const label = escapeHtml(productPackLabel(p, size));
   const chips = `<div class="size-chips" role="group" aria-label="Pack size for ${en}">
-    ${sizes.map(s => `<button type="button" class="size-chip${s === size ? " active" : ""}" data-chip="${id}" data-ml="${s}" aria-pressed="${s === size}"${qtyInCart(p.id, s) ? ' data-in-cart="true"' : ""}>${escapeHtml(productPackLabel(p, s))}</button>`).join("")}
+    ${sizes.map(s => isSoldOut(p, s)
+      ? `<button type="button" class="size-chip sold-out" disabled title="Sold out" aria-label="${escapeHtml(productPackLabel(p, s))}, sold out">${escapeHtml(productPackLabel(p, s))}</button>`
+      : `<button type="button" class="size-chip${s === size ? " active" : ""}" data-chip="${id}" data-ml="${s}" aria-pressed="${s === size}"${qtyInCart(p.id, s) ? ' data-in-cart="true"' : ""}>${escapeHtml(productPackLabel(p, s))}</button>`).join("")}
   </div>`;
+  if (isFullySoldOut(p)) return chips + `<button class="add-btn sold-out-btn" type="button" disabled>Out of stock</button>`;
   const action = qty
     ? `<div class="card-stepper" aria-label="${en} ${label} in cart">
         <button type="button" data-step="${id}" data-delta="-1" aria-label="Remove one ${en} ${label}">−</button>
@@ -169,6 +194,7 @@ function updateProductSchema() {
     "@type": "ItemList",
     itemListElement: products.map((p, i) => {
       const prices = Object.values(p.prices).filter(v => v > 0);
+      if (!prices.length) return null;
       return {
         "@type": "ListItem",
         position: i + 1,
@@ -184,12 +210,12 @@ function updateProductSchema() {
             lowPrice: Math.min(...prices),
             highPrice: Math.max(...prices),
             offerCount: prices.length,
-            availability: "https://schema.org/InStock",
+            availability: isFullySoldOut(p) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
             seller: { "@type": "LocalBusiness", name: "Living Oils" }
           }
         }
       };
-    })
+    }).filter(Boolean)
   };
   el.textContent = JSON.stringify(schema);
 }
@@ -211,7 +237,7 @@ function getOrderEntries() {
     const [id, sizeText] = key.split("__");
     const product = products.find(p => p.id === id);
     const ml = Number(sizeText);
-    if (!product || packPrice(product, ml) == null) return null;
+    if (!product || packPrice(product, ml) == null || isSoldOut(product, ml)) return null;
     return { ...product, ml, qty, key, selectedPrice: packPrice(product, ml) };
   }).filter(Boolean);
 }
@@ -233,8 +259,13 @@ function renderCart() {
       <div class="cart-price">${money(p.selectedPrice * p.qty)}</div>
     </div>`).join("") : '<div class="empty">Your cart is empty.<br><br>Choose a product, pack size and quantity to get started.</div>';
 
-  const total = entries.reduce((s, p) => s + p.selectedPrice * p.qty, 0);
+  const subtotal = entries.reduce((s, p) => s + p.selectedPrice * p.qty, 0);
+  const delivery = deliveryChargeFor(subtotal);
+  const total = subtotal + delivery;
+  document.querySelector("#cartSubtotal").textContent = money(subtotal);
+  document.querySelector("#cartDelivery").textContent = num(shopSettings.deliveryCharge) ? (delivery ? money(delivery) : "Free") : "Free";
   document.querySelector("#cartTotal").textContent = money(total);
+  document.querySelector("#cartNote").innerHTML = cartNoteHtml(subtotal, delivery);
   const itemCount = count();
   if (navCount) navCount.textContent = itemCount;
   if (headerCartCount) headerCartCount.textContent = itemCount;
@@ -252,6 +283,18 @@ function renderCart() {
     document.querySelector("#cartBarTotal").textContent = money(total);
   }
   refreshCards();
+}
+
+function cartNoteHtml(subtotal, delivery) {
+  if (!subtotal) return "Free store pickup. We'll confirm your order by phone or WhatsApp.";
+  const notes = [];
+  const min = minDeliveryOrder();
+  const freeAbove = num(shopSettings.freeDeliveryAbove);
+  if (min && subtotal < min) notes.push(`<strong>Home delivery needs a minimum order of ${money(min)}</strong>. Add ${money(min - subtotal)} more, or choose store pickup.`);
+  else if (delivery && freeAbove) notes.push(`<strong>Add ${money(freeAbove - subtotal)} more for free delivery.</strong>`);
+  if (delivery) notes.push("Store pickup is always free.");
+  notes.push("We'll confirm your order by phone or WhatsApp.");
+  return notes.join(" ");
 }
 
 function isCartOpen() {
@@ -365,13 +408,72 @@ function validateCustomerForm() {
   customerPin.setCustomValidity(!isDelivery || /^\d{6}$/.test(customerPin.value.trim()) ? "" : "Enter your 6-digit PIN code.");
 }
 
+function checkoutTotals() {
+  const entries = getOrderEntries();
+  const subtotal = entries.reduce((s, p) => s + p.selectedPrice * p.qty, 0);
+  const isDelivery = fulfilment() === "delivery";
+  const delivery = deliveryChargeFor(subtotal, isDelivery);
+  const belowMin = isDelivery && minDeliveryOrder() > 0 && subtotal < minDeliveryOrder();
+  return { entries, subtotal, delivery, total: subtotal + delivery, isDelivery, belowMin };
+}
+
+function updateCheckoutSummary() {
+  const t = checkoutTotals();
+  const el = document.querySelector("#checkoutSummary");
+  const deliveryText = !t.isDelivery ? "Free (store pickup)" : t.delivery ? money(t.delivery) : "Free";
+  el.innerHTML = `
+    <div><span>Items (${t.entries.reduce((a, p) => a + p.qty, 0)})</span><span>${money(t.subtotal)}</span></div>
+    <div><span>Delivery</span><span>${deliveryText}</span></div>
+    <div class="summary-total"><span>Total to pay</span><strong>${money(t.total)}</strong></div>
+    ${t.belowMin ? `<p class="summary-warn">Home delivery needs a minimum order of ${money(minDeliveryOrder())}. Add ${money(minDeliveryOrder() - t.subtotal)} more to your cart, or choose store pickup.</p>` : ""}`;
+  document.querySelector("#submitOrderBtn").disabled = t.belowMin;
+}
+
 function updateFulfilmentFields() {
   const isDelivery = fulfilment() === "delivery";
   deliveryFields.hidden = !isDelivery;
   customerAddress.required = isDelivery;
   customerPin.required = isDelivery;
   validateCustomerForm();
+  updateCheckoutSummary();
 }
+
+/* ---------- Remember the customer's details on this device ---------- */
+
+function rememberCustomer() {
+  storageSet(CUSTOMER_KEY, {
+    name: customerName.value.trim(),
+    phone: customerPhone.value.trim(),
+    fulfilment: fulfilment(),
+    address: customerAddress.value.trim(),
+    pin: customerPin.value.trim(),
+    landmark: customerLandmark.value.trim()
+  });
+}
+
+function prefillCustomer() {
+  const saved = storageGet(CUSTOMER_KEY);
+  const note = document.querySelector("#savedDetailsNote");
+  if (!saved || !saved.name) { note.hidden = true; return; }
+  const fill = (el, v) => { if (!el.value && v) el.value = v; };
+  fill(customerName, saved.name);
+  fill(customerPhone, saved.phone);
+  fill(customerAddress, saved.address);
+  fill(customerPin, saved.pin);
+  fill(customerLandmark, saved.landmark);
+  const radio = customerForm.querySelector(`input[name="fulfilment"][value="${saved.fulfilment === "pickup" ? "pickup" : "delivery"}"]`);
+  if (radio) radio.checked = true;
+  note.hidden = false;
+}
+
+document.querySelector("#forgetDetailsBtn")?.addEventListener("click", () => {
+  try { localStorage.removeItem(CUSTOMER_KEY); } catch (e) { /* ignore */ }
+  customerForm.reset();
+  document.querySelector("#savedDetailsNote").hidden = true;
+  updateFulfilmentFields();
+  customerName.focus();
+  showToast("Your saved details were removed from this device.");
+});
 
 [customerName, customerPhone, customerAddress, customerPin].forEach(el => el.addEventListener("input", validateCustomerForm));
 customerForm.querySelectorAll('input[name="fulfilment"]').forEach(r => r.addEventListener("change", updateFulfilmentFields));
@@ -384,9 +486,10 @@ function closeModal(id) {
 }
 
 function openCustomerModal() {
+  prefillCustomer();
   updateFulfilmentFields();
   openModal("#customerModal");
-  customerName.focus();
+  (customerName.value ? document.querySelector("#submitOrderBtn") : customerName).focus();
 }
 function closeCustomerModal() {
   closeModal("#customerModal");
@@ -404,6 +507,7 @@ document.querySelector("#closeCustomerModal").addEventListener("click", closeCus
   document.querySelector(id)?.addEventListener("click", e => { if (e.target.matches(id)) closeModal(id); });
 });
 document.querySelector("#closeSuccessBtn")?.addEventListener("click", () => closeModal("#orderSuccessModal"));
+document.querySelector("#trackOrderLink")?.addEventListener("click", () => closeModal("#orderSuccessModal"));
 document.querySelector("#closeErrorBtn")?.addEventListener("click", () => closeModal("#orderErrorModal"));
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
@@ -428,6 +532,7 @@ function whatsappOrderLink(order, intro) {
     "",
     ...order.items.map(i => `• ${i.en} ${i.packLabel} × ${i.qty} = ${money(i.lineTotal)}`),
     "",
+    ...(order.deliveryCharge ? [`Delivery charge: ${money(order.deliveryCharge)}`] : []),
     `Total: ${money(order.totalAmount)}`,
     `Name: ${c.name}`,
     `Phone: ${c.phone}`,
@@ -445,12 +550,14 @@ customerForm.addEventListener("submit", async e => {
   validateCustomerForm();
   if (!customerForm.reportValidity()) return;
 
-  const entries = getOrderEntries();
+  const totals = checkoutTotals();
+  const entries = totals.entries;
   if (!entries.length) {
     closeCustomerModal();
     showToast("Your cart is empty.");
     return;
   }
+  if (totals.belowMin) { updateCheckoutSummary(); return; }
 
   const submitBtn = customerForm.querySelector(".customer-submit");
   submitBtn.disabled = true;
@@ -485,9 +592,12 @@ customerForm.addEventListener("submit", async e => {
       unitPrice: p.selectedPrice,
       lineTotal: p.selectedPrice * p.qty
     })),
-    totalAmount: entries.reduce((s, p) => s + p.selectedPrice * p.qty, 0),
+    itemsTotal: totals.subtotal,
+    deliveryCharge: totals.delivery,
+    totalAmount: totals.total,
     hasUnknownPrice: false,
-    notes: ""
+    // The admin app shows the total; this note explains a delivery charge inside it.
+    notes: totals.delivery ? `Includes delivery charge ${money(totals.delivery)} (items ${money(totals.subtotal)})` : ""
   };
 
   let saved = false;
@@ -502,6 +612,7 @@ customerForm.addEventListener("submit", async e => {
   submitBtn.innerHTML = "Place Order <span>✓</span>";
 
   if (saved) {
+    rememberCustomer();
     Object.keys(cart).forEach(k => delete cart[k]);
     saveCart();
     renderCart();
@@ -527,6 +638,14 @@ customerForm.addEventListener("submit", async e => {
 function applyCatalog(list) {
   products = list;
   catalogReady = true;
+  // Take anything that has just sold out out of the cart, and say so.
+  const removed = [];
+  Object.keys(cart).forEach(key => {
+    const [id, sizeText] = key.split("__");
+    const p = products.find(x => x.id === id);
+    if (p && isSoldOut(p, Number(sizeText))) { removed.push(`${p.en} ${productPackLabel(p, Number(sizeText))}`); delete cart[key]; }
+  });
+  if (removed.length) { saveCart(); showToast(`Sorry, ${removed.join(", ")} just sold out and was removed from your cart.`); }
   renderProducts();
   renderCart();
   updateProductSchema();
@@ -540,6 +659,12 @@ function subscribeToProducts() {
     applyCatalog(products);
     return;
   }
+  firebaseDb.ref("settings/delivery").on("value", snap => {
+    shopSettings = { deliveryCharge: 0, freeDeliveryAbove: 0, minOrder: 0, ...(snap.val() || {}) };
+    storageSet(SETTINGS_CACHE_KEY, shopSettings);
+    renderCart();
+    if (document.querySelector("#customerModal")?.getAttribute("aria-hidden") === "false") updateCheckoutSummary();
+  }, err => console.warn("Delivery settings unavailable (publish the latest database rules):", err && err.code));
   firebaseDb.ref("products").on("value", snap => {
     const list = normalizeProducts(snap.val());
     if (list.length) storageSet(CATALOG_CACHE_KEY, list);
@@ -550,9 +675,64 @@ function subscribeToProducts() {
   });
 }
 
+/* ---------- My orders (this device) ---------- */
+
+const STATUS_STEPS = ["pending", "confirmed", "delivered"];
+const statusLabel = (status, pickup) => ({
+  pending: "Order received",
+  confirmed: "Confirmed",
+  delivered: pickup ? "Picked up" : "Delivered",
+  cancelled: "Cancelled"
+}[status] || (status ? status.charAt(0).toUpperCase() + status.slice(1) : "Order received"));
+const watchedOrders = new Set();
+
+function orderCardHtml(o) {
+  const pickup = o.customer?.fulfilment === "pickup";
+  const status = o.status || "pending";
+  const when = new Date(o.createdAt);
+  const date = isNaN(when) ? "" : when.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const stepIndex = STATUS_STEPS.indexOf(status);
+  const steps = status === "cancelled"
+    ? '<p class="order-cancelled">This order was cancelled. Call or WhatsApp us if you have any questions.</p>'
+    : `<ol class="order-steps" aria-label="Order progress">${STATUS_STEPS.map((s, i) => `<li class="${i <= stepIndex ? "done" : ""}${i === stepIndex ? " current" : ""}">${statusLabel(s, pickup)}</li>`).join("")}</ol>`;
+  const items = (o.items || []).map(i => `<li>${escapeHtml(i.en)} ${escapeHtml(i.packLabel || "")} × ${Number(i.qty) || 0}</li>`).join("");
+  const ask = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Living Oils, I'd like an update on my order ${o.id}.`)}`;
+  return `<article class="my-order" data-order="${escapeHtml(o.id)}">
+    <div class="my-order-head">
+      <div><strong>${escapeHtml(o.id)}</strong><small>${escapeHtml(date)} · ${pickup ? "Store pickup" : "Home delivery"}</small></div>
+      <span class="status-pill status-${escapeHtml(status)}">${escapeHtml(statusLabel(status, pickup))}</span>
+    </div>
+    ${steps}
+    <ul class="my-order-items">${items}</ul>
+    <div class="my-order-foot"><span>Total <strong>${money(o.totalAmount)}</strong></span><a href="${ask}" target="_blank" rel="noopener">Ask about this order</a></div>
+  </article>`;
+}
+
+function renderMyOrders() {
+  const list = typeof getMyOrders === "function" ? getMyOrders() : [];
+  const el = document.querySelector("#ordersList");
+  el.innerHTML = list.length
+    ? list.map(orderCardHtml).join("")
+    : '<div class="empty-orders"><p>No orders from this phone or computer yet.</p><a class="primary-btn" href="#shop">Start shopping <span>→</span></a></div>';
+  // Live status from the store (needs the latest database rules; otherwise the saved status is shown).
+  if (typeof isFirebaseReady === "undefined" || !isFirebaseReady || !firebaseDb) return;
+  list.forEach(o => {
+    if (watchedOrders.has(o.id)) return;
+    watchedOrders.add(o.id);
+    firebaseDb.ref(`orders/${o.id}/status`).on("value", snap => {
+      const status = snap.val();
+      if (!status || status === o.status) return;
+      o.status = status;
+      updateMyOrderStatus(o.id, status);
+      const card = [...document.querySelectorAll("[data-order]")].find(c => c.dataset.order === o.id);
+      if (card) card.outerHTML = orderCardHtml(o);
+    }, () => watchedOrders.delete(o.id));
+  });
+}
+
 /* ---------- Pages (hash routing) ---------- */
 
-const PAGES = ["about", "contact", "privacy"];
+const PAGES = ["about", "contact", "privacy", "orders"];
 
 function showPage() {
   const id = location.hash.replace("#", "");
@@ -568,6 +748,7 @@ function showPage() {
     const h = a.getAttribute("href");
     if (h && h.startsWith("#")) a.classList.toggle("active", h === "#" + page || (page === "products" && h === "#shop"));
   });
+  if (page === "orders") renderMyOrders();
   if (id === "shop" || id === "faq") {
     document.querySelector(id === "shop" ? "#products" : "#faq")?.scrollIntoView({ behavior: "smooth" });
   } else {

@@ -13,12 +13,24 @@
       ".write": "auth != null && auth.token.email === 'admin@gmail.com'"
     },
 
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'admin@gmail.com'",
+      "delivery": {
+        "deliveryCharge": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+        "freeDeliveryAbove": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "minOrder": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "$other": { ".validate": false }
+      }
+    },
+
     "orders": {
       ".read": "auth != null && auth.token.email === 'admin@gmail.com'",
       "$orderId": {
         ".write": "(auth != null && auth.token.email === 'admin@gmail.com') || (!data.exists() && newData.exists())",
         ".validate": "newData.hasChildren(['id', 'createdAt', 'status', 'customer', 'items', 'totalAmount']) && newData.child('id').val() === $orderId",
         "status": {
+          ".read": true,
           ".validate": "(auth != null && auth.token.email === 'admin@gmail.com') || newData.val() === 'pending'"
         },
         "customer": {
@@ -33,6 +45,9 @@
             ".validate": "newData.hasChildren(['id', 'mlKey', 'qty', 'unitPrice', 'lineTotal']) && newData.child('qty').isNumber() && newData.child('qty').val() >= 1 && newData.child('qty').val() <= 50 && newData.child('unitPrice').val() === root.child('priceIndex').child(newData.child('id').val()).child(newData.child('mlKey').val()).val() && newData.child('lineTotal').val() === newData.child('unitPrice').val() * newData.child('qty').val()"
           }
         },
+        "updatedAt": { ".read": true },
+        "deliveryCharge": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+        "itemsTotal": { ".validate": "newData.isNumber() && newData.val() > 0" },
         "totalAmount": { ".validate": "newData.isNumber() && newData.val() > 0" }
       }
     }

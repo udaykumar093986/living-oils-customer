@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=41">
-<link rel="stylesheet" href="admin.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
+<link rel="stylesheet" href="admin.css?v=42">
 </head>
 <body class="admin-body">
 <header class="admin-top">
@@ -118,6 +118,19 @@
     <div class="admin-tab-content" id="tabContentSettings">
       <div class="admin-settings">
         <div class="admin-card-section">
+          <h4>🚚 Delivery charge &amp; minimum order</h4>
+          <p class="admin-muted">Applies to home delivery only. Store pickup is always free. Leave a box empty (or 0) to switch that rule off.</p>
+          <form id="deliverySettingsForm" class="admin-form">
+            <label for="setDeliveryCharge">Delivery charge (₹)</label>
+            <input type="number" id="setDeliveryCharge" inputmode="numeric" min="0" max="1000" placeholder="e.g. 40">
+            <label for="setFreeAbove">Free delivery for orders of at least (₹)</label>
+            <input type="number" id="setFreeAbove" inputmode="numeric" min="0" placeholder="e.g. 500">
+            <label for="setMinOrder">Minimum order for home delivery (₹)</label>
+            <input type="number" id="setMinOrder" inputmode="numeric" min="0" placeholder="e.g. 200">
+            <button type="submit" class="add-btn" style="align-self:flex-start;margin-top:4px;">Save delivery settings</button>
+          </form>
+        </div>
+        <div class="admin-card-section">
           <h4>Change admin password</h4>
           <form id="adminChangePasswordForm" class="admin-form">
             <label for="currentAdminPwd">Current password</label>
@@ -150,7 +163,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js?v=41"></script>
-<script src="admin.js?v=41"></script>
+<script src="firebase-config.js?v=42"></script>
+<script src="admin.js?v=42"></script>
 </body>
 </html>

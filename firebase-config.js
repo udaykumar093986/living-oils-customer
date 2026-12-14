@@ -149,11 +149,33 @@ async function saveOrderToSystem(order) {
   await firebaseDb.ref("orders/" + order.id).set(order);
   console.log("Order saved to Firebase Realtime Database:", order.id);
 
-  // Keep a copy in this browser as the customer's own order history.
-  const localOrders = getLocalOrders().filter(o => o.id !== order.id);
-  localOrders.unshift(order);
-  setLocalOrders(localOrders.slice(0, 20));
+  // Keep a copy in this browser as the customer's own order history ("My orders").
+  const mine = getMyOrders().filter(o => o.id !== order.id);
+  mine.unshift(order);
+  setMyOrders(mine.slice(0, 20));
   return true;
+}
+
+/**
+ * The customer's own orders, placed from this browser. Kept apart from the old
+ * admin cache (living_oils_orders), which may hold other customers' orders.
+ */
+const MY_ORDERS_KEY = "living_oils_my_orders_v1";
+function getMyOrders() {
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+function setMyOrders(list) {
+  try { localStorage.setItem(MY_ORDERS_KEY, JSON.stringify(list)); } catch (e) { /* storage full or blocked */ }
+}
+function updateMyOrderStatus(orderId, status) {
+  const list = getMyOrders();
+  const o = list.find(x => x.id === orderId);
+  if (o && o.status !== status) { o.status = status; setMyOrders(list); }
 }
 
 /**
