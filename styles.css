@@ -647,3 +647,17 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 .paid-chip{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#e5f6ec;color:#17633a;font-size:11px;font-weight:800;vertical-align:1px}
 .order-again-btn{width:100%;margin-top:12px;min-height:42px;border:1.5px solid var(--brand);border-radius:10px;background:#fff;color:var(--brand);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .order-again-btn:hover{background:var(--brand-soft)}
+
+/* ===== Payment choice at checkout ===== */
+.pay-choice{border:0;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.pay-choice legend{font-weight:700;font-size:13px;margin-bottom:6px;padding:0}
+.pay-option{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid #d5e1ee;border-radius:12px;background:#fff;cursor:pointer;margin:0!important}
+.pay-option input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--brand)}
+.pay-option span{display:grid;gap:1px}
+.pay-option strong{font-size:14px;color:#0a2a52}
+.pay-option small{font-size:12px;color:#6b7785;font-weight:500}
+.pay-option:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.pay-headline{font-size:15px;color:#0a2a52}
+.cod-box{display:grid;gap:4px;margin:12px 0 6px;padding:12px;border-radius:12px;background:#fff8e6;border:1px solid #f5d58a;color:#5c3b00;font-size:13px;text-align:center}
+.cod-box strong{font-size:15px}
+.cod-line{margin:0 0 8px;font-size:13px;font-weight:700;color:#5c3b00}

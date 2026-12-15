@@ -93,16 +93,26 @@ function upiLink(order) {
 }
 
 // "Pay with UPI" box: opens the customer's UPI app (GPay, PhonePe, Paytm…) with the amount filled in.
-function payBoxHtml(order) {
+function codBoxHtml(order) {
+  const pickup = order.customer?.fulfilment === "pickup";
+  return `<div class="cod-box">
+    <strong>💵 ${codName(pickup)}</strong>
+    <span>Please keep <b>${money(order.totalAmount)}</b> ready. Pay by cash or UPI ${pickup ? "when you collect your order" : "when your order arrives"}.</span>
+  </div>
+  <details class="my-order-pay"><summary>Prefer to pay now with UPI?</summary>${payBoxHtml(order)}</details>`;
+}
+
+function payBoxHtml(order, headline = false) {
   const upiId = escapeHtml(validUpiId(paymentSettings.upiId) ? paymentSettings.upiId : DEFAULT_PAYMENT.upiId);
   const paidMsg = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Living Oils, I've paid ${money(order.totalAmount)} by UPI for order ${order.id}. Screenshot attached.`)}`;
   return `<div class="pay-box">
+    ${headline ? `<strong class="pay-headline">Complete your payment</strong>` : ""}
     ${isPhoneDevice()
       ? `<a class="upi-btn" href="${upiLink(order)}">Pay ${money(order.totalAmount)} with UPI</a><small class="pay-apps">Opens GPay, PhonePe, Paytm or any UPI app</small>`
       : `<p class="pay-desktop">Open any UPI app on your phone and pay <strong>${money(order.totalAmount)}</strong> to this UPI ID:</p>`}
     <div class="upi-id-row"><span>UPI ID: <strong>${upiId}</strong></span><button type="button" class="copy-upi" data-copy-upi="${upiId}">Copy</button></div>
     <a class="paid-link" href="${paidMsg}" target="_blank" rel="noopener">Paid? Send us the screenshot on WhatsApp</a>
-    <small class="pay-later">You can also pay by cash or UPI ${order.customer?.fulfilment === "pickup" ? "when you pick up" : "on delivery"}.</small>
+    <small class="pay-later">${headline ? "Can't pay now? No problem, you" : "You"} can also pay by cash or UPI ${order.customer?.fulfilment === "pickup" ? "when you pick up" : "on delivery"}.</small>
   </div>`;
 }
 
@@ -431,6 +441,8 @@ const customerLandmark = document.querySelector("#customerLandmark");
 const deliveryFields = document.querySelector("#deliveryFields");
 
 const fulfilment = () => customerForm.querySelector('input[name="fulfilment"]:checked')?.value || "delivery";
+const paymentChoice = () => customerForm.querySelector('input[name="payment"]:checked')?.value === "cod" ? "cod" : "upi";
+const codName = pickup => pickup ? "Pay at the store" : "Cash on delivery";
 
 // Accepts 98765 43210, 098765 43210, +91 98765 43210 and 91 98765 43210. Returns +91XXXXXXXXXX or null.
 function normalizeIndianPhone(value) {
@@ -466,7 +478,12 @@ function updateCheckoutSummary() {
     <div><span>Delivery</span><span>${deliveryText}</span></div>
     <div class="summary-total"><span>Total to pay</span><strong>${money(t.total)}</strong></div>
     ${t.belowMin ? `<p class="summary-warn">Home delivery needs a minimum order of ${money(minDeliveryOrder())}. Add ${money(minDeliveryOrder() - t.subtotal)} more to your cart, or choose store pickup.</p>` : ""}`;
-  document.querySelector("#submitOrderBtn").disabled = t.belowMin;
+  const btn = document.querySelector("#submitOrderBtn");
+  btn.disabled = t.belowMin;
+  if (!btn.dataset.busy) btn.innerHTML = paymentChoice() === "upi" ? `Place order &amp; pay ${money(t.total)} <span>→</span>` : "Place order <span>✓</span>";
+  // The "pay later" option reads differently for store pickup.
+  document.querySelector("#codLabel").textContent = codName(!t.isDelivery);
+  document.querySelector("#codHint").textContent = t.isDelivery ? "Pay by cash or UPI when your order arrives" : "Pay by cash or UPI when you collect your order";
 }
 
 function updateFulfilmentFields() {
@@ -485,6 +502,7 @@ function rememberCustomer() {
     name: customerName.value.trim(),
     phone: customerPhone.value.trim(),
     fulfilment: fulfilment(),
+    payment: paymentChoice(),
     address: customerAddress.value.trim(),
     pin: customerPin.value.trim(),
     landmark: customerLandmark.value.trim()
@@ -503,6 +521,8 @@ function prefillCustomer() {
   fill(customerLandmark, saved.landmark);
   const radio = customerForm.querySelector(`input[name="fulfilment"][value="${saved.fulfilment === "pickup" ? "pickup" : "delivery"}"]`);
   if (radio) radio.checked = true;
+  const payRadio = customerForm.querySelector(`input[name="payment"][value="${saved.payment === "cod" ? "cod" : "upi"}"]`);
+  if (payRadio) payRadio.checked = true;
   note.hidden = false;
 }
 
@@ -517,6 +537,7 @@ document.querySelector("#forgetDetailsBtn")?.addEventListener("click", () => {
 
 [customerName, customerPhone, customerAddress, customerPin].forEach(el => el.addEventListener("input", validateCustomerForm));
 customerForm.querySelectorAll('input[name="fulfilment"]').forEach(r => r.addEventListener("change", updateFulfilmentFields));
+customerForm.querySelectorAll('input[name="payment"]').forEach(r => r.addEventListener("change", updateCheckoutSummary));
 
 function openModal(id) {
   document.querySelector(id)?.setAttribute("aria-hidden", "false");
@@ -576,7 +597,8 @@ function whatsappOrderLink(order, intro) {
     `Total: ${money(order.totalAmount)}`,
     `Name: ${c.name}`,
     `Phone: ${c.phone}`,
-    c.fulfilment === "pickup" ? "Store pickup" : `Delivery: ${c.address}`
+    c.fulfilment === "pickup" ? "Store pickup" : `Delivery: ${c.address}`,
+    `Payment: ${order.paymentChoice === "cod" ? codName(c.fulfilment === "pickup") : "UPI (paying now)"}`
   ];
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
@@ -601,6 +623,7 @@ customerForm.addEventListener("submit", async e => {
 
   const submitBtn = customerForm.querySelector(".customer-submit");
   submitBtn.disabled = true;
+  submitBtn.dataset.busy = "1";
   submitBtn.textContent = "Placing order…";
 
   const now = new Date();
@@ -635,9 +658,13 @@ customerForm.addEventListener("submit", async e => {
     itemsTotal: totals.subtotal,
     deliveryCharge: totals.delivery,
     totalAmount: totals.total,
+    paymentChoice: paymentChoice(),
     hasUnknownPrice: false,
-    // The admin app shows the total; this note explains a delivery charge inside it.
-    notes: totals.delivery ? `Includes delivery charge ${money(totals.delivery)} (items ${money(totals.subtotal)})` : ""
+    // The Android admin app shows the total and this note.
+    notes: [
+      paymentChoice() === "cod" ? `Payment: ${codName(!isDelivery)}` : "Payment: UPI (paying now)",
+      totals.delivery ? `Includes delivery charge ${money(totals.delivery)} (items ${money(totals.subtotal)})` : ""
+    ].filter(Boolean).join(". ")
   };
 
   let saved = false;
@@ -649,7 +676,8 @@ customerForm.addEventListener("submit", async e => {
   }
 
   submitBtn.disabled = false;
-  submitBtn.innerHTML = "Place Order <span>✓</span>";
+  delete submitBtn.dataset.busy;
+  updateCheckoutSummary();
 
   if (saved) {
     rememberCustomer();
@@ -663,7 +691,7 @@ customerForm.addEventListener("submit", async e => {
     document.querySelector("#successOrderTotal").textContent = `Total: ${money(order.totalAmount)}`;
     document.querySelector("#successPhone").textContent = order.customer.phone;
     document.querySelector("#successWhatsApp").href = whatsappOrderLink(order, "Hi Living Oils, I just placed this order on your website:");
-    document.querySelector("#successPay").innerHTML = payBoxHtml(order);
+    document.querySelector("#successPay").innerHTML = order.paymentChoice === "cod" ? codBoxHtml(order) : payBoxHtml(order, true);
     openModal("#orderSuccessModal");
   } else {
     // Keep the cart so nothing is lost, and offer WhatsApp so the order still reaches the shop.
@@ -745,7 +773,7 @@ function orderCardHtml(o) {
   const ask = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Living Oils, I'd like an update on my order ${o.id}.`)}`;
   const payment = o.paid
     ? '<p class="paid-note">✓ Payment received. Thank you!</p>'
-    : status === "cancelled" ? "" : `<details class="my-order-pay"><summary>Pay ${money(o.totalAmount)} now with UPI</summary>${payBoxHtml(o)}</details>`;
+    : status === "cancelled" ? "" : `${o.paymentChoice === "cod" ? `<p class="cod-line">💵 ${codName(pickup)}: ${money(o.totalAmount)}</p>` : ""}<details class="my-order-pay"><summary>Pay ${money(o.totalAmount)} now with UPI</summary>${payBoxHtml(o)}</details>`;
   return `<article class="my-order" data-order="${escapeHtml(o.id)}">
     <div class="my-order-head">
       <div><strong>${escapeHtml(o.id)}</strong><small>${escapeHtml(date)} · ${pickup ? "Store pickup" : "Home delivery"}</small></div>

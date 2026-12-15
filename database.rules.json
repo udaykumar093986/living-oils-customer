@@ -55,6 +55,7 @@
           ".read": true,
           ".validate": "newData.isBoolean() && ((auth != null && auth.token.email === 'admin@gmail.com') || newData.val() === false)"
         },
+        "paymentChoice": { ".validate": "newData.isString() && (newData.val() === 'upi' || newData.val() === 'cod')" },
         "paidAt": { ".validate": "auth != null && auth.token.email === 'admin@gmail.com'" },
         "paymentMethod": { ".validate": "auth != null && auth.token.email === 'admin@gmail.com'" },
         "deliveryCharge": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
