@@ -121,3 +121,62 @@ body.admin-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))!importan
 .order-act.primary.green{background:#20a765;box-shadow:0 6px 14px rgba(32,167,101,.25)}
 .order-act:disabled{opacity:.6}
 @media(min-width:621px){.orders-toolbar{grid-template-columns:1fr 260px;align-items:center}}
+
+/* ===== Payment marks ===== */
+.contact-btn.bill{border:0;background:#f1f4f8;color:#33475b;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.pay-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff4e5;color:#7a4500;font-size:13px;font-weight:700}
+.pay-row>span{margin-right:auto}
+.pay-row.paid{background:#e5f6ec;color:#17633a}
+.pay-mark{border:1px solid #f0c27a;background:#fff;color:#7a4500;border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.link-btn{margin-left:auto;border:0;background:none;color:#5b6770;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+
+/* ===== Sales report ===== */
+#tabContentSales .order-filters{margin-bottom:12px}
+.sales-report{background:#fff;border:1px solid #e3ecf4;border-radius:14px;padding:16px;display:grid;gap:12px}
+.sales-title{margin:0;font-size:18px;color:#0a2a52}
+.sales-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sales-stats div{background:#f5f9fd;border-radius:12px;padding:10px 12px}
+.sales-stats span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.sales-stats strong{font-size:19px;color:#0a2a52}
+.sales-top h4{margin:0 0 6px}
+.sales-top table{width:100%;border-collapse:collapse;font-size:13px}
+.sales-top th,.sales-top td{padding:7px 4px;border-bottom:1px solid #eef2f6;text-align:left}
+.sales-top .num,.bill-table .num{text-align:right;white-space:nowrap}
+#downloadCsvBtn{justify-self:start}
+#downloadCsvBtn:disabled{opacity:.5}
+@media(max-width:620px){.sales-stats{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== Printable bill ===== */
+.bill-overlay[hidden]{display:none!important}
+.bill-overlay{position:fixed;inset:0;z-index:100;background:#e9eef4;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px 24px}
+body.bill-open{overflow:hidden}
+.bill-actions{max-width:720px;margin:0 auto 12px;display:flex;justify-content:space-between;gap:8px}
+.bill-sheet{max-width:720px;margin:0 auto;background:#fff;color:#111;padding:28px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.12);font-size:13px}
+.bill-head{display:flex;gap:14px;align-items:center;padding-bottom:12px;border-bottom:2px solid #0b4f9e}
+.bill-head img{border-radius:50%;flex:none}
+.bill-head h2{margin:0;color:#0b4f9e;font-size:24px}
+.bill-head p{margin:2px 0 0;font-size:11.5px;line-height:1.5;color:#444}
+.bill-title{text-align:center;letter-spacing:2px;text-transform:uppercase;font-size:13px;margin:14px 0}
+.bill-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-bottom:16px}
+.bill-meta span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:#777}
+.bill-meta strong{display:block;font-size:13px}
+.bill-meta small{color:#555}
+.bill-table{width:100%;border-collapse:collapse}
+.bill-table th{background:#f0f4f9;text-align:left;font-size:11.5px;padding:8px 6px}
+.bill-table td{padding:8px 6px;border-bottom:1px solid #e5e9ee;vertical-align:top}
+.bill-table td small{display:block;color:#666;font-size:11px}
+.bill-table tfoot td{border:0;padding:5px 6px;text-align:right}
+.bill-table tfoot td:first-child{text-align:right}
+.bill-grand td{font-size:16px;font-weight:800;border-top:2px solid #111!important}
+.bill-paid{margin:16px 0 4px;text-align:right;font-weight:800;font-size:14px;color:#17633a}
+.bill-thanks{text-align:center;color:#555;margin:18px 0 0;font-size:12px}
+@media(max-width:620px){.bill-sheet{padding:16px}.bill-meta{grid-template-columns:1fr}.bill-table th:nth-child(1),.bill-table td:nth-child(1){display:none}}
+@media print{
+  body.bill-open>*:not(#billOverlay){display:none!important}
+  body.bill-open{background:#fff!important;padding:0!important}
+  .bill-overlay{position:static;background:#fff;padding:0;overflow:visible}
+  .no-print{display:none!important}
+  .bill-sheet{box-shadow:none;border-radius:0;max-width:none;padding:0}
+}
+.bill-paid.due{color:#b35c00}
+.bill-grand td:first-child{border-top-color:transparent!important}

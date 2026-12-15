@@ -21,6 +21,11 @@
         "freeDeliveryAbove": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "minOrder": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "$other": { ".validate": false }
+      },
+      "payment": {
+        "upiId": { ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/)" },
+        "payeeName": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "$other": { ".validate": false }
       }
     },
 
@@ -46,6 +51,12 @@
           }
         },
         "updatedAt": { ".read": true },
+        "paid": {
+          ".read": true,
+          ".validate": "newData.isBoolean() && ((auth != null && auth.token.email === 'admin@gmail.com') || newData.val() === false)"
+        },
+        "paidAt": { ".validate": "auth != null && auth.token.email === 'admin@gmail.com'" },
+        "paymentMethod": { ".validate": "auth != null && auth.token.email === 'admin@gmail.com'" },
         "deliveryCharge": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
         "itemsTotal": { ".validate": "newData.isNumber() && newData.val() > 0" },
         "totalAmount": { ".validate": "newData.isNumber() && newData.val() > 0" }

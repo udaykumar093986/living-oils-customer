@@ -18,6 +18,7 @@ const CATALOG_CACHE_KEY = "living_oils_catalog_v1";
 const CART_KEY = "living_oils_cart_v1";
 const CUSTOMER_KEY = "living_oils_customer_v1";
 const SETTINGS_CACHE_KEY = "living_oils_settings_v1";
+const PAYMENT_CACHE_KEY = "living_oils_payment_v1";
 
 /* ---------- Small helpers ---------- */
 
@@ -72,6 +73,45 @@ function deliveryChargeFor(subtotal, isDelivery = true) {
   return freeAbove && subtotal >= freeAbove ? 0 : charge;
 }
 const minDeliveryOrder = () => num(shopSettings.minOrder);
+
+// UPI payments go straight to the shop's UPI ID (changeable in admin Settings → /settings/payment).
+const DEFAULT_PAYMENT = { upiId: "9398149487@ptyes", payeeName: "Living Oils" };
+let paymentSettings = { ...DEFAULT_PAYMENT, ...(storageGet(PAYMENT_CACHE_KEY) || {}) };
+const validUpiId = id => /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(String(id || ""));
+const isPhoneDevice = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function upiLink(order) {
+  const upiId = validUpiId(paymentSettings.upiId) ? paymentSettings.upiId : DEFAULT_PAYMENT.upiId;
+  const params = [
+    "pa=" + upiId,
+    "pn=" + encodeURIComponent(paymentSettings.payeeName || DEFAULT_PAYMENT.payeeName),
+    "am=" + Number(order.totalAmount).toFixed(2),
+    "cu=INR",
+    "tn=" + encodeURIComponent("Order " + order.id)
+  ];
+  return "upi://pay?" + params.join("&");
+}
+
+// "Pay with UPI" box: opens the customer's UPI app (GPay, PhonePe, Paytm…) with the amount filled in.
+function payBoxHtml(order) {
+  const upiId = escapeHtml(validUpiId(paymentSettings.upiId) ? paymentSettings.upiId : DEFAULT_PAYMENT.upiId);
+  const paidMsg = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Living Oils, I've paid ${money(order.totalAmount)} by UPI for order ${order.id}. Screenshot attached.`)}`;
+  return `<div class="pay-box">
+    ${isPhoneDevice()
+      ? `<a class="upi-btn" href="${upiLink(order)}">Pay ${money(order.totalAmount)} with UPI</a><small class="pay-apps">Opens GPay, PhonePe, Paytm or any UPI app</small>`
+      : `<p class="pay-desktop">Open any UPI app on your phone and pay <strong>${money(order.totalAmount)}</strong> to this UPI ID:</p>`}
+    <div class="upi-id-row"><span>UPI ID: <strong>${upiId}</strong></span><button type="button" class="copy-upi" data-copy-upi="${upiId}">Copy</button></div>
+    <a class="paid-link" href="${paidMsg}" target="_blank" rel="noopener">Paid? Send us the screenshot on WhatsApp</a>
+    <small class="pay-later">You can also pay by cash or UPI ${order.customer?.fulfilment === "pickup" ? "when you pick up" : "on delivery"}.</small>
+  </div>`;
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy-upi]");
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copyUpi); showToast("UPI ID copied ✓"); }
+  catch (err) { showToast("UPI ID: " + b.dataset.copyUpi); }
+});
 
 const savedCart = storageGet(CART_KEY);
 const cart = savedCart && typeof savedCart === "object" ? savedCart : {};
@@ -623,6 +663,7 @@ customerForm.addEventListener("submit", async e => {
     document.querySelector("#successOrderTotal").textContent = `Total: ${money(order.totalAmount)}`;
     document.querySelector("#successPhone").textContent = order.customer.phone;
     document.querySelector("#successWhatsApp").href = whatsappOrderLink(order, "Hi Living Oils, I just placed this order on your website:");
+    document.querySelector("#successPay").innerHTML = payBoxHtml(order);
     openModal("#orderSuccessModal");
   } else {
     // Keep the cart so nothing is lost, and offer WhatsApp so the order still reaches the shop.
@@ -665,6 +706,11 @@ function subscribeToProducts() {
     renderCart();
     if (document.querySelector("#customerModal")?.getAttribute("aria-hidden") === "false") updateCheckoutSummary();
   }, err => console.warn("Delivery settings unavailable (publish the latest database rules):", err && err.code));
+  firebaseDb.ref("settings/payment").on("value", snap => {
+    const v = snap.val() || {};
+    paymentSettings = { ...DEFAULT_PAYMENT, ...(validUpiId(v.upiId) ? { upiId: v.upiId } : {}), ...(v.payeeName ? { payeeName: String(v.payeeName).slice(0, 60) } : {}) };
+    storageSet(PAYMENT_CACHE_KEY, paymentSettings);
+  }, () => { /* rules not published yet: keep the built-in UPI ID */ });
   firebaseDb.ref("products").on("value", snap => {
     const list = normalizeProducts(snap.val());
     if (list.length) storageSet(CATALOG_CACHE_KEY, list);
@@ -697,6 +743,9 @@ function orderCardHtml(o) {
     : `<ol class="order-steps" aria-label="Order progress">${STATUS_STEPS.map((s, i) => `<li class="${i <= stepIndex ? "done" : ""}${i === stepIndex ? " current" : ""}">${statusLabel(s, pickup)}</li>`).join("")}</ol>`;
   const items = (o.items || []).map(i => `<li>${escapeHtml(i.en)} ${escapeHtml(i.packLabel || "")} × ${Number(i.qty) || 0}</li>`).join("");
   const ask = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Living Oils, I'd like an update on my order ${o.id}.`)}`;
+  const payment = o.paid
+    ? '<p class="paid-note">✓ Payment received. Thank you!</p>'
+    : status === "cancelled" ? "" : `<details class="my-order-pay"><summary>Pay ${money(o.totalAmount)} now with UPI</summary>${payBoxHtml(o)}</details>`;
   return `<article class="my-order" data-order="${escapeHtml(o.id)}">
     <div class="my-order-head">
       <div><strong>${escapeHtml(o.id)}</strong><small>${escapeHtml(date)} · ${pickup ? "Store pickup" : "Home delivery"}</small></div>
@@ -704,7 +753,9 @@ function orderCardHtml(o) {
     </div>
     ${steps}
     <ul class="my-order-items">${items}</ul>
-    <div class="my-order-foot"><span>Total <strong>${money(o.totalAmount)}</strong></span><a href="${ask}" target="_blank" rel="noopener">Ask about this order</a></div>
+    ${payment}
+    <div class="my-order-foot"><span>Total <strong>${money(o.totalAmount)}</strong>${o.paid ? ' <span class="paid-chip">Paid</span>' : ""}</span><a href="${ask}" target="_blank" rel="noopener">Ask about this order</a></div>
+    <button type="button" class="order-again-btn" data-order-again="${escapeHtml(o.id)}">↻ Order again</button>
   </article>`;
 }
 
@@ -719,16 +770,49 @@ function renderMyOrders() {
   list.forEach(o => {
     if (watchedOrders.has(o.id)) return;
     watchedOrders.add(o.id);
+    const redraw = () => {
+      const card = [...document.querySelectorAll("[data-order]")].find(c => c.dataset.order === o.id);
+      if (card) card.outerHTML = orderCardHtml(o);
+    };
     firebaseDb.ref(`orders/${o.id}/status`).on("value", snap => {
       const status = snap.val();
       if (!status || status === o.status) return;
       o.status = status;
-      updateMyOrderStatus(o.id, status);
-      const card = [...document.querySelectorAll("[data-order]")].find(c => c.dataset.order === o.id);
-      if (card) card.outerHTML = orderCardHtml(o);
+      updateMyOrderStatus(o.id, { status });
+      redraw();
     }, () => watchedOrders.delete(o.id));
+    firebaseDb.ref(`orders/${o.id}/paid`).on("value", snap => {
+      const paid = snap.val() === true;
+      if (paid === !!o.paid) return;
+      o.paid = paid;
+      updateMyOrderStatus(o.id, { paid });
+      redraw();
+    }, () => {});
   });
 }
+
+// "Order again": put the same items back in the cart (skipping anything no longer sold).
+document.querySelector("#ordersList").addEventListener("click", e => {
+  const b = e.target.closest("[data-order-again]");
+  if (!b) return;
+  const o = getMyOrders().find(x => x.id === b.dataset.orderAgain);
+  if (!o) return;
+  let added = 0;
+  const skipped = [];
+  (o.items || []).forEach(i => {
+    const p = products.find(x => x.id === i.id);
+    const ml = Number(i.ml);
+    if (!p || packPrice(p, ml) == null || isSoldOut(p, ml)) { skipped.push(`${i.en} ${i.packLabel || ""}`.trim()); return; }
+    cart[`${p.id}__${ml}`] = (cart[`${p.id}__${ml}`] || 0) + (Number(i.qty) || 1);
+    added++;
+  });
+  saveCart();
+  renderCart();
+  if (added) openCart();
+  showToast(added
+    ? (skipped.length ? `Added to cart. Not available now: ${skipped.join(", ")}` : "Same items added to your cart ✓ Prices are today's prices.")
+    : "Sorry, these items aren't available right now.");
+});
 
 /* ---------- Pages (hash routing) ---------- */
 
