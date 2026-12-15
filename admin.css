@@ -180,3 +180,4 @@ body.bill-open{overflow:hidden}
 }
 .bill-paid.due{color:#b35c00}
 .bill-grand td:first-child{border-top-color:transparent!important}
+.pay-row>span small{display:block;font-weight:600;font-size:11.5px;opacity:.85}

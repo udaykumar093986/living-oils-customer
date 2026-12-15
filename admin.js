@@ -255,6 +255,7 @@ const money = n => n == null || isNaN(n) ? "—" : new Intl.NumberFormat("en-IN"
 const ORDER_STATUSES = ["pending", "confirmed", "delivered", "cancelled"];
 const isPickup = o => o?.customer?.fulfilment === "pickup";
 const statusName = (status, o) => ({ pending: "New", confirmed: "Confirmed", delivered: isPickup(o) ? "Picked up" : "Delivered", cancelled: "Cancelled" }[status] || status || "New");
+const payChoiceName = o => o.paymentChoice === "cod" ? (isPickup(o) ? "Pay at store" : "Cash on delivery") : o.paymentChoice === "upi" ? "UPI now" : "";
 const orderStatus = o => ORDER_STATUSES.includes(o.status) ? o.status : "pending";
 
 const ORDER_LIMIT = 500; // newest orders kept live in the app (also used by the Sales report)
@@ -329,7 +330,7 @@ function orderCardHtml(o) {
     </div>
     ${status === "cancelled" ? "" : o.paid
       ? `<div class="pay-row paid">✓ Paid${o.paymentMethod ? " by " + (o.paymentMethod === "cash" ? "cash" : "UPI") : ""}${o.paidAt ? " · " + escapeHtml(whenText(o.paidAt)) : ""} <button type="button" class="link-btn" data-unpaid="${id}">Undo</button></div>`
-      : `<div class="pay-row"><span>Not paid yet</span><button type="button" class="pay-mark" data-paid="${id}" data-method="upi">Paid by UPI</button><button type="button" class="pay-mark" data-paid="${id}" data-method="cash">Paid in cash</button></div>`}
+      : `<div class="pay-row"><span>Not paid yet${payChoiceName(o) ? `<small>Customer chose: ${escapeHtml(payChoiceName(o))}</small>` : ""}</span><button type="button" class="pay-mark" data-paid="${id}" data-method="upi">Paid by UPI</button><button type="button" class="pay-mark" data-paid="${id}" data-method="cash">Paid in cash</button></div>`}
     <details class="admin-order-more"${o.adminNote ? " open" : ""}>
       <summary>Note &amp; more</summary>
       <textarea rows="2" maxlength="500" data-note-for="${id}" placeholder="Private note (only you see this)">${escapeHtml(o.adminNote || "")}</textarea>
@@ -566,7 +567,7 @@ function showBill(o) {
         <tr class="bill-grand"><td></td><td colspan="4">Total</td><td class="num">${money(o.totalAmount)}</td></tr>
       </tfoot>
     </table>
-    <p class="bill-paid${o.paid ? "" : " due"}">${o.paid ? `✓ PAID${o.paymentMethod ? " by " + (o.paymentMethod === "cash" ? "cash" : "UPI") : ""}` : orderStatus(o) === "cancelled" ? "CANCELLED" : "Payment due"}</p>
+    <p class="bill-paid${o.paid ? "" : " due"}">${o.paid ? `✓ PAID${o.paymentMethod ? " by " + (o.paymentMethod === "cash" ? "cash" : "UPI") : ""}` : orderStatus(o) === "cancelled" ? "CANCELLED" : `Payment due${payChoiceName(o) ? " · " + escapeHtml(payChoiceName(o)) : ""}`}</p>
     <p class="bill-thanks">Thank you for choosing Living Oils! Pure by Nature. Blessed by Grace.</p>`;
   $("#billOverlay").hidden = false;
   document.body.classList.add("bill-open");
@@ -644,7 +645,7 @@ function downloadCsv() {
     if (/^[=+\-@]/.test(t)) t = "'" + t; // stop Excel treating text as a formula
     return `"${t.replace(/"/g, '""')}"`;
   };
-  const header = ["Date", "Time", "Order ID", "Customer", "Phone", "Delivery/Pickup", "Address", "Items", "Items total", "Delivery charge", "Total", "Status", "Paid", "Paid by", "Note"];
+  const header = ["Date", "Time", "Order ID", "Customer", "Phone", "Delivery/Pickup", "Address", "Items", "Items total", "Delivery charge", "Total", "Payment choice", "Status", "Paid", "Paid by", "Note"];
   const rows = list.map(o => {
     const d = new Date(o.createdAt);
     const c = o.customer || {};
@@ -653,7 +654,7 @@ function downloadCsv() {
       o.id, c.name, String(c.phone || "").replace(/\D/g, "").slice(-10), isPickup(o) ? "Pickup" : "Delivery", isPickup(o) ? "" : c.address,
       (o.items || []).map(i => `${i.en || i.name} ${i.packLabel || ""} x${i.qty}`).join("; "),
       o.itemsTotal ?? (o.items || []).reduce((s, i) => s + (Number(i.lineTotal) || 0), 0),
-      o.deliveryCharge || 0, o.totalAmount, statusName(orderStatus(o), o), o.paid ? "Yes" : "No", o.paid ? (o.paymentMethod || "") : "", o.adminNote || ""
+      o.deliveryCharge || 0, o.totalAmount, payChoiceName(o), statusName(orderStatus(o), o), o.paid ? "Yes" : "No", o.paid ? (o.paymentMethod || "") : "", o.adminNote || ""
     ].map(cell).join(",");
   });
   const csv = "\ufeff" + [header.map(cell).join(","), ...rows].join("\r\n");
