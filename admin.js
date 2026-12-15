@@ -1,6 +1,6 @@
 /**
  * Living Oils Admin: products & prices, installable as a phone app.
- * Orders are handled in the separate Living Oils Admin (Android) app.
+ * Orders arrive live in the Orders tab (same data the old Android admin app used).
  */
 
 /* ---------- Helpers (kept in step with app.js) ---------- */
@@ -248,13 +248,283 @@ async function saveProductsToSystem(updatedProducts) {
   }
 }
 
+/* ---------- Orders ---------- */
+
+const SHOP_WHATSAPP = "919676274545";
+const money = n => n == null || isNaN(n) ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+const ORDER_STATUSES = ["pending", "confirmed", "delivered", "cancelled"];
+const isPickup = o => o?.customer?.fulfilment === "pickup";
+const statusName = (status, o) => ({ pending: "New", confirmed: "Confirmed", delivered: isPickup(o) ? "Picked up" : "Delivered", cancelled: "Cancelled" }[status] || status || "New");
+const orderStatus = o => ORDER_STATUSES.includes(o.status) ? o.status : "pending";
+
+let orders = [];
+let ordersRef = null;
+let ordersLoaded = false;
+let orderFilter = "pending";
+const knownOrderIds = new Set();
+
+function whenText(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const today = new Date(); const yesterday = new Date(Date.now() - 864e5);
+  if (d.toDateString() === today.toDateString()) return `Today, ${time}`;
+  if (d.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + `, ${time}`;
+}
+
+function phoneDigits(phone) {
+  const d = String(phone || "").replace(/\D/g, "");
+  if (d.length === 10) return "91" + d;
+  if (d.length === 11 && d.startsWith("0")) return "91" + d.slice(1);
+  return d;
+}
+
+function customerMessage(o) {
+  const name = (o.customer?.name || "").split(" ")[0];
+  const status = orderStatus(o);
+  const total = money(o.totalAmount);
+  const lines = {
+    pending: `Hi ${name}, thank you for your Living Oils order ${o.id} (${total}). We'll confirm it shortly.`,
+    confirmed: isPickup(o)
+      ? `Hi ${name}, your Living Oils order ${o.id} (${total}) is confirmed and will be ready for pickup at our BV Nagar store.`
+      : `Hi ${name}, your Living Oils order ${o.id} (${total}) is confirmed. We'll deliver it soon.`,
+    delivered: `Hi ${name}, thank you for buying from Living Oils! We hope you enjoy your oils. Order ${o.id}.`,
+    cancelled: `Hi ${name}, your Living Oils order ${o.id} has been cancelled. Please message us if you have any questions.`
+  };
+  return lines[status];
+}
+
+function orderCardHtml(o) {
+  const status = orderStatus(o);
+  const c = o.customer || {};
+  const id = escapeHtml(o.id);
+  const items = (o.items || []).map(i => `<li><span>${escapeHtml(i.en || i.name)} · ${escapeHtml(i.packLabel || "")} × ${Number(i.qty) || 0}</span><span>${money(i.lineTotal)}</span></li>`).join("");
+  const itemsTotal = o.itemsTotal ?? (o.items || []).reduce((s, i) => s + (Number(i.lineTotal) || 0), 0);
+  const address = isPickup(o) ? "" : (c.address || "");
+  const mapLink = address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + ", Nellore")}" target="_blank" rel="noopener">Map</a>` : "";
+  const wa = `https://wa.me/${phoneDigits(c.phone)}?text=${encodeURIComponent(customerMessage(o))}`;
+  const next = {
+    pending: `<button type="button" class="order-act primary" data-set-status="confirmed" data-order="${id}">✓ Confirm order</button>`,
+    confirmed: `<button type="button" class="order-act primary green" data-set-status="delivered" data-order="${id}">✓ Mark ${isPickup(o) ? "picked up" : "delivered"}</button>`,
+    delivered: "",
+    cancelled: ""
+  }[status];
+  return `<article class="admin-order status-${status}" data-order-card="${id}">
+    <div class="admin-order-head">
+      <div><strong>${escapeHtml(c.name || "Customer")}</strong><small>${escapeHtml(o.id)} · ${escapeHtml(whenText(o.createdAt))}</small></div>
+      <span class="order-pill pill-${status}">${escapeHtml(statusName(status, o))}</span>
+    </div>
+    <div class="admin-order-contact">
+      <a class="contact-btn" href="tel:${escapeHtml(c.phone || "")}">📞 ${escapeHtml(c.phone || "No phone")}</a>
+      <a class="contact-btn wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+    <div class="admin-order-where">${isPickup(o) ? "🏪 <strong>Store pickup</strong>" : `🚚 <strong>Home delivery</strong><span>${escapeHtml(address)}</span> ${mapLink}`}</div>
+    <ul class="admin-order-items">${items}</ul>
+    <div class="admin-order-totals">
+      ${o.deliveryCharge ? `<div><span>Items</span><span>${money(itemsTotal)}</span></div><div><span>Delivery</span><span>${money(o.deliveryCharge)}</span></div>` : ""}
+      <div class="grand"><span>Total</span><strong>${money(o.totalAmount)}</strong></div>
+    </div>
+    <details class="admin-order-more"${o.adminNote ? " open" : ""}>
+      <summary>Note &amp; more</summary>
+      <textarea rows="2" maxlength="500" data-note-for="${id}" placeholder="Private note (only you see this)">${escapeHtml(o.adminNote || "")}</textarea>
+      <div class="admin-order-more-row">
+        <button type="button" class="btn-subtle" data-save-note="${id}">💾 Save note</button>
+        <label>Status
+          <select data-status-select="${id}">${ORDER_STATUSES.map(st => `<option value="${st}"${st === status ? " selected" : ""}>${escapeHtml(statusName(st, o))}</option>`).join("")}</select>
+        </label>
+        <button type="button" class="btn-danger" data-delete-order="${id}" title="Delete order">🗑️ Delete</button>
+      </div>
+    </details>
+    <div class="admin-order-actions">
+      ${next}
+      ${status === "pending" || status === "confirmed" ? `<button type="button" class="order-act" data-set-status="cancelled" data-order="${id}">✕ Cancel</button>` : ""}
+    </div>
+  </article>`;
+}
+
+function renderOrders() {
+  if (!ordersLoaded) return;
+  const counts = { all: orders.length };
+  ORDER_STATUSES.forEach(st => { counts[st] = orders.filter(o => orderStatus(o) === st).length; });
+  document.querySelectorAll("[data-count]").forEach(b => { b.textContent = counts[b.dataset.count] || 0; });
+  const badge = $("#ordersBadge");
+  badge.textContent = counts.pending;
+  badge.hidden = !counts.pending;
+  document.title = counts.pending ? `(${counts.pending}) Living Oils Admin` : "Living Oils Admin";
+  if (navigator.setAppBadge) (counts.pending ? navigator.setAppBadge(counts.pending) : navigator.clearAppBadge()).catch(() => {});
+
+  const q = $("#orderSearch").value.trim().toLowerCase();
+  const qDigits = q.replace(/\D/g, "");
+  const shown = orders.filter(o => {
+    if (orderFilter !== "all" && orderStatus(o) !== orderFilter) return false;
+    if (!q) return true;
+    const c = o.customer || {};
+    return (o.id || "").toLowerCase().includes(q) || (c.name || "").toLowerCase().includes(q) || (qDigits.length >= 3 && String(c.phone || "").replace(/\D/g, "").includes(qDigits));
+  });
+
+  const todays = orders.filter(o => new Date(o.createdAt).toDateString() === new Date().toDateString() && orderStatus(o) !== "cancelled");
+  $("#ordersSummary").innerHTML = `Today: <strong>${todays.length}</strong> ${todays.length === 1 ? "order" : "orders"} · <strong>${money(todays.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0))}</strong>`;
+
+  const editing = $("#adminOrderList").contains(document.activeElement) && document.activeElement.matches("textarea, select");
+  if (editing) return; // don't wipe a note being typed; the list refreshes after it's saved
+  const empty = { pending: "No new orders right now. New orders appear here instantly.", confirmed: "No confirmed orders waiting.", delivered: "No completed orders yet.", cancelled: "No cancelled orders.", all: "No orders yet." }[orderFilter];
+  $("#adminOrderList").innerHTML = shown.map(orderCardHtml).join("") || `<p class="admin-empty">${q ? "No orders match your search." : empty}</p>`;
+}
+
+function subscribeOrders() {
+  if (ordersRef || !firebaseDb) return;
+  // Order IDs start with the date (LO-YYMMDD-…), so the last keys are the newest orders.
+  ordersRef = firebaseDb.ref("orders").orderByKey().limitToLast(300);
+  ordersRef.on("value", snap => {
+    const list = Object.values(snap.val() || {}).filter(o => o && o.id);
+    list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    const fresh = ordersLoaded ? list.filter(o => !knownOrderIds.has(o.id) && orderStatus(o) === "pending") : [];
+    list.forEach(o => knownOrderIds.add(o.id));
+    orders = list;
+    ordersLoaded = true;
+    renderOrders();
+    if (fresh.length) announceNewOrders(fresh);
+  }, err => {
+    console.error("Could not read orders:", err);
+    $("#adminOrderList").innerHTML = `<p class="admin-empty">Couldn't load orders. Make sure the admin email in your Firebase database rules is exactly <strong>${escapeHtml(firebaseAuth?.currentUser?.email || "")}</strong>.</p>`;
+  });
+}
+
+function unsubscribeOrders() {
+  if (ordersRef) ordersRef.off();
+  ordersRef = null;
+  ordersLoaded = false;
+  orders = [];
+  knownOrderIds.clear();
+}
+
+async function updateOrder(id, changes, doneMessage) {
+  try {
+    await firebaseDb.ref("orders/" + id).update({ ...changes, updatedAt: new Date().toISOString() });
+    if (doneMessage) showToast(doneMessage);
+    return true;
+  } catch (err) {
+    console.error("Could not update order:", err);
+    showToast("Couldn't save. Check your internet connection and try again.");
+    return false;
+  }
+}
+
+const orderListEl = $("#adminOrderList");
+orderListEl.addEventListener("click", async e => {
+  const act = e.target.closest("[data-set-status]");
+  if (act) {
+    const o = orders.find(x => x.id === act.dataset.order);
+    if (!o) return;
+    const status = act.dataset.setStatus;
+    if (status === "cancelled" && !confirm(`Cancel order ${o.id} from ${o.customer?.name || "this customer"}?`)) return;
+    act.disabled = true;
+    const ok = await updateOrder(o.id, { status }, `${o.id}: ${statusName(status, o)} ✓`);
+    if (!ok) act.disabled = false;
+    return;
+  }
+  const noteBtn = e.target.closest("[data-save-note]");
+  if (noteBtn) {
+    const box = [...orderListEl.querySelectorAll("[data-note-for]")].find(t => t.dataset.noteFor === noteBtn.dataset.saveNote);
+    await updateOrder(noteBtn.dataset.saveNote, { adminNote: (box?.value || "").trim() }, "Note saved ✓");
+    renderOrders();
+    return;
+  }
+  const del = e.target.closest("[data-delete-order]");
+  if (del) {
+    const o = orders.find(x => x.id === del.dataset.deleteOrder);
+    if (!o) return;
+    if (!confirm(`Delete order ${o.id} from ${o.customer?.name || "this customer"} permanently?\n\nThis can't be undone. To keep a record, use Cancel instead.`)) return;
+    try {
+      await firebaseDb.ref("orders/" + o.id).remove();
+      showToast(`Order ${o.id} deleted.`);
+    } catch (err) {
+      console.error("Could not delete order:", err);
+      showToast("Couldn't delete. Check your internet connection and try again.");
+    }
+  }
+});
+orderListEl.addEventListener("change", async e => {
+  const sel = e.target.closest("[data-status-select]");
+  if (!sel) return;
+  const o = orders.find(x => x.id === sel.dataset.statusSelect);
+  if (!o || sel.value === orderStatus(o)) return;
+  sel.blur();
+  await updateOrder(o.id, { status: sel.value }, `${o.id}: ${statusName(sel.value, o)} ✓`);
+});
+
+$("#orderFilters").addEventListener("click", e => {
+  const b = e.target.closest("[data-status]");
+  if (!b) return;
+  orderFilter = b.dataset.status;
+  document.querySelectorAll(".order-filter").forEach(x => x.classList.toggle("active", x === b));
+  renderOrders();
+});
+$("#orderSearch").addEventListener("input", renderOrders);
+
+/* New-order alerts: sound + notification while the admin app is open (or in the background on this device). */
+
+const ALERTS_KEY = "living_oils_admin_alerts";
+let audioCtx = null;
+function playChime() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    [880, 1175, 1568].forEach((freq, i) => {
+      const t = audioCtx.currentTime + i * 0.18;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.4);
+    });
+  } catch (e) { /* sound not available */ }
+}
+
+async function announceNewOrders(fresh) {
+  const o = fresh[0];
+  const text = fresh.length > 1 ? `${fresh.length} new orders` : `New order from ${o.customer?.name || "a customer"} · ${money(o.totalAmount)}`;
+  showToast("🔔 " + text);
+  if (localStorage.getItem(ALERTS_KEY) !== "on") return;
+  playChime();
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if ("Notification" in window && Notification.permission === "granted") {
+    const options = { body: fresh.length > 1 ? "Open the admin app to see them." : `${o.id} · ${isPickup(o) ? "Store pickup" : "Home delivery"}`, icon: "assets/admin-icon-192.png", badge: "assets/admin-icon-192.png", tag: "new-order", renotify: true };
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) reg.showNotification(text, options); else new Notification(text, options);
+    } catch (e) { /* notifications not available */ }
+  }
+}
+
+function updateAlertsCard() {
+  $("#alertsCard").hidden = localStorage.getItem(ALERTS_KEY) === "on" && (!("Notification" in window) || Notification.permission === "granted");
+}
+$("#enableAlertsBtn").addEventListener("click", async () => {
+  localStorage.setItem(ALERTS_KEY, "on");
+  playChime(); // also unlocks sound on phones, which need a tap first
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch (e) { /* ignore */ }
+  }
+  updateAlertsCard();
+  showToast(("Notification" in window && Notification.permission === "denied")
+    ? "Sound is on. Notifications are blocked: allow them in your browser's site settings."
+    : "Alerts are on 🔔 Keep this app open (it can be in the background).");
+});
+// Phones only allow sound after a tap: unlock it on the first tap anywhere.
+document.addEventListener("pointerdown", () => { if (localStorage.getItem(ALERTS_KEY) === "on" && !audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* ignore */ } } }, { once: true });
+
 /* ---------- Tabs ---------- */
 
 function switchAdminTab(tabKey) {
   document.querySelectorAll(".admin-tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === tabKey));
   document.querySelectorAll(".admin-tab-content").forEach(c => c.classList.remove("active"));
-  const map = { prices: "#tabContentPrices", add: "#tabContentAdd", settings: "#tabContentSettings" };
+  const map = { orders: "#tabContentOrders", prices: "#tabContentPrices", add: "#tabContentAdd", settings: "#tabContentSettings" };
   $(map[tabKey])?.classList.add("active");
+  if (tabKey === "orders") renderOrders();
   if (tabKey === "prices") renderAdminProductList();
   if (tabKey === "add") renderPresetPicker();
 }
@@ -553,10 +823,13 @@ window.addEventListener("DOMContentLoaded", () => {
     if (user) {
       $("#adminWho").textContent = user.email;
       setView("app");
+      subscribeOrders();
       subscribeProducts();
       subscribeDeliverySettings();
+      updateAlertsCard();
     } else {
-      $("#adminWho").textContent = "Products & prices";
+      $("#adminWho").textContent = "Orders, products & prices";
+      unsubscribeOrders();
       unsubscribeProducts();
       unsubscribeDeliverySettings();
       showNotice("");

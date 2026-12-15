@@ -1,5 +1,5 @@
 // Bump this (and the ?v= numbers in index.html) on every release.
-const VERSION = "42";
+const VERSION = "43";
 const CACHE = "living-oils-customer-v" + VERSION;
 // Only files the storefront actually shows (keeps the first visit light).
 const ASSETS = [
@@ -83,4 +83,13 @@ self.addEventListener("fetch", (e) => {
       )
     );
   }
+});
+
+// Tapping a "New order" notification opens (or focuses) the admin app.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const admin = list.find((c) => c.url.includes("admin.html"));
+    return admin ? admin.focus() : self.clients.openWindow("./admin.html");
+  }));
 });

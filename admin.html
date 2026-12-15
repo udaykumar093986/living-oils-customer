@@ -14,14 +14,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=42">
-<link rel="stylesheet" href="admin.css?v=42">
+<link rel="stylesheet" href="styles.css?v=43">
+<link rel="stylesheet" href="admin.css?v=43">
 </head>
 <body class="admin-body">
 <header class="admin-top">
   <div class="admin-brand">
     <img src="assets/living-oils-logo.jpg" alt="" width="40" height="40">
-    <div><strong>Living Oils Admin</strong><small id="adminWho">Products &amp; prices</small></div>
+    <div><strong>Living Oils Admin</strong><small id="adminWho">Orders, products &amp; prices</small></div>
   </div>
   <div class="admin-top-actions">
     <button type="button" class="install-btn" id="installBtn" hidden>📲 Install app</button>
@@ -45,7 +45,7 @@
   <section class="admin-panel" id="loginView" hidden>
     <span class="eyebrow">SECURE PORTAL</span>
     <h1>Admin login</h1>
-    <p class="admin-muted">Sign in with your admin account to manage products, pack sizes and prices.</p>
+    <p class="admin-muted">Sign in with your admin account to manage orders, products, pack sizes and prices.</p>
     <form id="adminLoginForm" class="admin-form">
       <label for="adminEmailInput">Email</label>
       <input id="adminEmailInput" name="email" type="email" autocomplete="username" placeholder="Admin email" required>
@@ -64,13 +64,33 @@
   <!-- Signed in -->
   <section id="appView" hidden>
     <div class="admin-tabs" id="adminTabs">
-      <button class="admin-tab active" data-tab="prices" type="button">💰 Prices</button>
+      <button class="admin-tab active" data-tab="orders" type="button">📦 Orders <b class="tab-badge" id="ordersBadge" hidden>0</b></button>
+      <button class="admin-tab" data-tab="prices" type="button">💰 Prices</button>
       <button class="admin-tab" data-tab="add" type="button">➕ Add product</button>
       <button class="admin-tab" data-tab="settings" type="button">⚙️ Settings</button>
       <a class="admin-tab" href="./" target="_blank" rel="noopener">🛒 View shop</a>
     </div>
 
-    <div class="admin-tab-content active" id="tabContentPrices">
+    <div class="admin-tab-content active" id="tabContentOrders">
+      <div class="alerts-card" id="alertsCard" hidden>
+        <span>🔔 Get a sound and a notification when a new order arrives.</span>
+        <button type="button" class="install-btn" id="enableAlertsBtn">Turn on alerts</button>
+      </div>
+      <div class="orders-toolbar">
+        <div class="order-filters" id="orderFilters" role="group" aria-label="Show orders">
+          <button type="button" class="order-filter active" data-status="pending">New <b data-count="pending">0</b></button>
+          <button type="button" class="order-filter" data-status="confirmed">Confirmed <b data-count="confirmed">0</b></button>
+          <button type="button" class="order-filter" data-status="delivered">Done <b data-count="delivered">0</b></button>
+          <button type="button" class="order-filter" data-status="cancelled">Cancelled <b data-count="cancelled">0</b></button>
+          <button type="button" class="order-filter" data-status="all">All <b data-count="all">0</b></button>
+        </div>
+        <input type="search" id="orderSearch" placeholder="Search name, phone or order ID" aria-label="Search orders" autocomplete="off">
+      </div>
+      <div id="ordersSummary" class="orders-summary" aria-live="polite"></div>
+      <div id="adminOrderList" class="admin-order-list"><p class="admin-muted">Loading orders…</p></div>
+    </div>
+
+    <div class="admin-tab-content" id="tabContentPrices">
       <div class="admin-toolbar">
         <span class="admin-muted">Edit pack prices below. Changes show on the shop immediately.</span>
         <button type="button" id="saveAllPricesBtn" class="btn-save-prod">💾 Save All Prices</button>
@@ -163,7 +183,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js?v=42"></script>
-<script src="admin.js?v=42"></script>
+<script src="firebase-config.js?v=43"></script>
+<script src="admin.js?v=43"></script>
 </body>
 </html>
