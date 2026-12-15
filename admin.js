@@ -257,6 +257,7 @@ const isPickup = o => o?.customer?.fulfilment === "pickup";
 const statusName = (status, o) => ({ pending: "New", confirmed: "Confirmed", delivered: isPickup(o) ? "Picked up" : "Delivered", cancelled: "Cancelled" }[status] || status || "New");
 const orderStatus = o => ORDER_STATUSES.includes(o.status) ? o.status : "pending";
 
+const ORDER_LIMIT = 500; // newest orders kept live in the app (also used by the Sales report)
 let orders = [];
 let ordersRef = null;
 let ordersLoaded = false;
@@ -318,6 +319,7 @@ function orderCardHtml(o) {
     <div class="admin-order-contact">
       <a class="contact-btn" href="tel:${escapeHtml(c.phone || "")}">📞 ${escapeHtml(c.phone || "No phone")}</a>
       <a class="contact-btn wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>
+      <button type="button" class="contact-btn bill" data-bill="${id}">🧾 Bill</button>
     </div>
     <div class="admin-order-where">${isPickup(o) ? "🏪 <strong>Store pickup</strong>" : `🚚 <strong>Home delivery</strong><span>${escapeHtml(address)}</span> ${mapLink}`}</div>
     <ul class="admin-order-items">${items}</ul>
@@ -325,6 +327,9 @@ function orderCardHtml(o) {
       ${o.deliveryCharge ? `<div><span>Items</span><span>${money(itemsTotal)}</span></div><div><span>Delivery</span><span>${money(o.deliveryCharge)}</span></div>` : ""}
       <div class="grand"><span>Total</span><strong>${money(o.totalAmount)}</strong></div>
     </div>
+    ${status === "cancelled" ? "" : o.paid
+      ? `<div class="pay-row paid">✓ Paid${o.paymentMethod ? " by " + (o.paymentMethod === "cash" ? "cash" : "UPI") : ""}${o.paidAt ? " · " + escapeHtml(whenText(o.paidAt)) : ""} <button type="button" class="link-btn" data-unpaid="${id}">Undo</button></div>`
+      : `<div class="pay-row"><span>Not paid yet</span><button type="button" class="pay-mark" data-paid="${id}" data-method="upi">Paid by UPI</button><button type="button" class="pay-mark" data-paid="${id}" data-method="cash">Paid in cash</button></div>`}
     <details class="admin-order-more"${o.adminNote ? " open" : ""}>
       <summary>Note &amp; more</summary>
       <textarea rows="2" maxlength="500" data-note-for="${id}" placeholder="Private note (only you see this)">${escapeHtml(o.adminNote || "")}</textarea>
@@ -375,7 +380,7 @@ function renderOrders() {
 function subscribeOrders() {
   if (ordersRef || !firebaseDb) return;
   // Order IDs start with the date (LO-YYMMDD-…), so the last keys are the newest orders.
-  ordersRef = firebaseDb.ref("orders").orderByKey().limitToLast(300);
+  ordersRef = firebaseDb.ref("orders").orderByKey().limitToLast(ORDER_LIMIT);
   ordersRef.on("value", snap => {
     const list = Object.values(snap.val() || {}).filter(o => o && o.id);
     list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
@@ -384,6 +389,7 @@ function subscribeOrders() {
     orders = list;
     ordersLoaded = true;
     renderOrders();
+    renderSales();
     if (fresh.length) announceNewOrders(fresh);
   }, err => {
     console.error("Could not read orders:", err);
@@ -424,6 +430,20 @@ orderListEl.addEventListener("click", async e => {
     if (!ok) act.disabled = false;
     return;
   }
+  const paidBtn = e.target.closest("[data-paid]");
+  if (paidBtn) {
+    paidBtn.disabled = true;
+    await updateOrder(paidBtn.dataset.paid, { paid: true, paymentMethod: paidBtn.dataset.method, paidAt: new Date().toISOString() }, `Marked paid (${paidBtn.dataset.method === "cash" ? "cash" : "UPI"}) ✓`);
+    return;
+  }
+  const unpaidBtn = e.target.closest("[data-unpaid]");
+  if (unpaidBtn) {
+    if (!confirm("Mark this order as not paid?")) return;
+    await updateOrder(unpaidBtn.dataset.unpaid, { paid: false, paymentMethod: null, paidAt: null }, "Marked as not paid");
+    return;
+  }
+  const billBtn = e.target.closest("[data-bill]");
+  if (billBtn) { showBill(orders.find(x => x.id === billBtn.dataset.bill)); return; }
   const noteBtn = e.target.closest("[data-save-note]");
   if (noteBtn) {
     const box = [...orderListEl.querySelectorAll("[data-note-for]")].find(t => t.dataset.noteFor === noteBtn.dataset.saveNote);
@@ -517,14 +537,152 @@ $("#enableAlertsBtn").addEventListener("click", async () => {
 // Phones only allow sound after a tap: unlock it on the first tap anywhere.
 document.addEventListener("pointerdown", () => { if (localStorage.getItem(ALERTS_KEY) === "on" && !audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* ignore */ } } }, { once: true });
 
+/* ---------- Printable bill ---------- */
+
+function showBill(o) {
+  if (!o) return;
+  const c = o.customer || {};
+  const when = new Date(o.createdAt);
+  const date = isNaN(when) ? "" : when.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const itemsTotal = o.itemsTotal ?? (o.items || []).reduce((s, i) => s + (Number(i.lineTotal) || 0), 0);
+  const rows = (o.items || []).map((i, n) => `<tr><td>${n + 1}</td><td>${escapeHtml(i.en || i.name)}<small>${escapeHtml(i.name && i.en ? i.name : "")}</small></td><td>${escapeHtml(i.packLabel || "")}</td><td class="num">${Number(i.qty) || 0}</td><td class="num">${money(i.unitPrice)}</td><td class="num">${money(i.lineTotal)}</td></tr>`).join("");
+  $("#billSheet").innerHTML = `
+    <div class="bill-head">
+      <img src="assets/living-oils-logo.jpg" alt="" width="64" height="64">
+      <div><h2>Living Oils</h2><p>Wood-pressed cooking oils<br>25/13/88, BV Nagar, Nellore, Andhra Pradesh<br>Phone: +91 96762 74545 · www.livingoils.in<br>FSSAI Reg. No. 20126181001504</p></div>
+    </div>
+    <h3 class="bill-title">Bill / Receipt</h3>
+    <div class="bill-meta">
+      <div><span>Order</span><strong>${escapeHtml(o.id)}</strong></div>
+      <div><span>Date</span><strong>${escapeHtml(date)}</strong></div>
+      <div><span>Customer</span><strong>${escapeHtml(c.name || "")}</strong><small>${escapeHtml(c.phone || "")}</small></div>
+      <div><span>${isPickup(o) ? "Store pickup" : "Deliver to"}</span><strong>${escapeHtml(isPickup(o) ? "BV Nagar store" : (c.address || ""))}</strong></div>
+    </div>
+    <table class="bill-table">
+      <thead><tr><th>#</th><th>Item</th><th>Pack</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        ${o.deliveryCharge ? `<tr><td></td><td colspan="4">Items total</td><td class="num">${money(itemsTotal)}</td></tr><tr><td></td><td colspan="4">Delivery charge</td><td class="num">${money(o.deliveryCharge)}</td></tr>` : ""}
+        <tr class="bill-grand"><td></td><td colspan="4">Total</td><td class="num">${money(o.totalAmount)}</td></tr>
+      </tfoot>
+    </table>
+    <p class="bill-paid${o.paid ? "" : " due"}">${o.paid ? `✓ PAID${o.paymentMethod ? " by " + (o.paymentMethod === "cash" ? "cash" : "UPI") : ""}` : orderStatus(o) === "cancelled" ? "CANCELLED" : "Payment due"}</p>
+    <p class="bill-thanks">Thank you for choosing Living Oils! Pure by Nature. Blessed by Grace.</p>`;
+  $("#billOverlay").hidden = false;
+  document.body.classList.add("bill-open");
+}
+function closeBill() {
+  $("#billOverlay").hidden = true;
+  document.body.classList.remove("bill-open");
+}
+$("#printBillBtn").addEventListener("click", () => window.print());
+$("#closeBillBtn").addEventListener("click", closeBill);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#billOverlay").hidden) closeBill(); });
+
+/* ---------- Sales report ---------- */
+
+let salesPeriod = "today";
+
+function periodRange(period) {
+  const now = new Date();
+  const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (period === "today") return [startOfDay(now), null, "Today"];
+  if (period === "7") return [new Date(startOfDay(now) - 6 * 864e5), null, "Last 7 days"];
+  if (period === "month") return [new Date(now.getFullYear(), now.getMonth(), 1), null, now.toLocaleDateString("en-IN", { month: "long", year: "numeric" })];
+  if (period === "lastmonth") {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return [start, new Date(now.getFullYear(), now.getMonth(), 1), start.toLocaleDateString("en-IN", { month: "long", year: "numeric" })];
+  }
+  return [null, null, "All orders"];
+}
+
+function ordersInPeriod(period) {
+  const [from, to] = periodRange(period);
+  return orders.filter(o => {
+    const d = new Date(o.createdAt);
+    if (isNaN(d)) return false;
+    return (!from || d >= from) && (!to || d < to);
+  });
+}
+
+function renderSales() {
+  const el = $("#salesReport");
+  if (!el || !ordersLoaded) return;
+  const [, , label] = periodRange(salesPeriod);
+  const inPeriod = ordersInPeriod(salesPeriod);
+  const live = inPeriod.filter(o => orderStatus(o) !== "cancelled");
+  const takings = live.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+  const paid = live.filter(o => o.paid).reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+  const delivery = live.reduce((s, o) => s + (Number(o.deliveryCharge) || 0), 0);
+  const products = {};
+  live.forEach(o => (o.items || []).forEach(i => {
+    const key = `${i.en || i.name} · ${i.packLabel || ""}`;
+    products[key] = products[key] || { qty: 0, amount: 0 };
+    products[key].qty += Number(i.qty) || 0;
+    products[key].amount += Number(i.lineTotal) || 0;
+  }));
+  const top = Object.entries(products).sort((a, b) => b[1].amount - a[1].amount);
+  const pickups = live.filter(isPickup).length;
+  el.innerHTML = `
+    <h3 class="sales-title">${escapeHtml(label)}</h3>
+    <div class="sales-stats">
+      <div><span>Orders</span><strong>${live.length}</strong></div>
+      <div><span>Takings</span><strong>${money(takings)}</strong></div>
+      <div><span>Received</span><strong>${money(paid)}</strong></div>
+      <div><span>Still to collect</span><strong>${money(takings - paid)}</strong></div>
+    </div>
+    <p class="admin-muted">${live.length ? `Average order ${money(Math.round(takings / live.length))} · ${live.length - pickups} delivery, ${pickups} pickup${delivery ? ` · delivery charges ${money(delivery)}` : ""}` : "No orders in this period."}${inPeriod.length - live.length ? ` · ${inPeriod.length - live.length} cancelled (not counted)` : ""}</p>
+    ${top.length ? `<div class="sales-top"><h4>Best sellers</h4><table><thead><tr><th>Product</th><th class="num">Sold</th><th class="num">Amount</th></tr></thead><tbody>${top.map(([name, v]) => `<tr><td>${escapeHtml(name)}</td><td class="num">${v.qty}</td><td class="num">${money(v.amount)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <button type="button" class="btn-save-prod" id="downloadCsvBtn"${inPeriod.length ? "" : " disabled"}>⬇️ Download for Excel (${inPeriod.length} orders)</button>
+    ${orders.length >= ORDER_LIMIT ? `<p class="admin-muted">Based on your latest ${ORDER_LIMIT} orders.</p>` : ""}`;
+}
+
+function downloadCsv() {
+  const list = ordersInPeriod(salesPeriod).slice().reverse();
+  const cell = v => {
+    let t = String(v ?? "");
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // stop Excel treating text as a formula
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  const header = ["Date", "Time", "Order ID", "Customer", "Phone", "Delivery/Pickup", "Address", "Items", "Items total", "Delivery charge", "Total", "Status", "Paid", "Paid by", "Note"];
+  const rows = list.map(o => {
+    const d = new Date(o.createdAt);
+    const c = o.customer || {};
+    return [
+      isNaN(d) ? "" : d.toLocaleDateString("en-GB"), isNaN(d) ? "" : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+      o.id, c.name, String(c.phone || "").replace(/\D/g, "").slice(-10), isPickup(o) ? "Pickup" : "Delivery", isPickup(o) ? "" : c.address,
+      (o.items || []).map(i => `${i.en || i.name} ${i.packLabel || ""} x${i.qty}`).join("; "),
+      o.itemsTotal ?? (o.items || []).reduce((s, i) => s + (Number(i.lineTotal) || 0), 0),
+      o.deliveryCharge || 0, o.totalAmount, statusName(orderStatus(o), o), o.paid ? "Yes" : "No", o.paid ? (o.paymentMethod || "") : "", o.adminNote || ""
+    ].map(cell).join(",");
+  });
+  const csv = "\ufeff" + [header.map(cell).join(","), ...rows].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `living-oils-orders-${salesPeriod}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+$("#salesPeriods").addEventListener("click", e => {
+  const b = e.target.closest("[data-period]");
+  if (!b) return;
+  salesPeriod = b.dataset.period;
+  document.querySelectorAll("#salesPeriods .order-filter").forEach(x => x.classList.toggle("active", x === b));
+  renderSales();
+});
+$("#salesReport").addEventListener("click", e => { if (e.target.closest("#downloadCsvBtn")) downloadCsv(); });
+
 /* ---------- Tabs ---------- */
 
 function switchAdminTab(tabKey) {
   document.querySelectorAll(".admin-tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === tabKey));
   document.querySelectorAll(".admin-tab-content").forEach(c => c.classList.remove("active"));
-  const map = { orders: "#tabContentOrders", prices: "#tabContentPrices", add: "#tabContentAdd", settings: "#tabContentSettings" };
+  const map = { orders: "#tabContentOrders", sales: "#tabContentSales", prices: "#tabContentPrices", add: "#tabContentAdd", settings: "#tabContentSettings" };
   $(map[tabKey])?.classList.add("active");
   if (tabKey === "orders") renderOrders();
+  if (tabKey === "sales") renderSales();
   if (tabKey === "prices") renderAdminProductList();
   if (tabKey === "add") renderPresetPicker();
 }
@@ -754,6 +912,37 @@ $("#adminAddProductForm").addEventListener("submit", e => {
 
 /* ---------- Settings tab ---------- */
 
+// UPI ID shown to customers (/settings/payment). The shop falls back to its built-in UPI ID if this is empty.
+let paymentRef = null;
+function subscribePaymentSettings() {
+  if (paymentRef || !firebaseDb) return;
+  paymentRef = firebaseDb.ref("settings/payment");
+  paymentRef.on("value", snap => {
+    const v = snap.val() || {};
+    if (document.activeElement !== $("#setUpiId")) $("#setUpiId").value = v.upiId || "9398149487@ptyes";
+    if (document.activeElement !== $("#setPayeeName")) $("#setPayeeName").value = v.payeeName || "Living Oils";
+  }, err => console.warn("Could not read payment settings:", err && err.code));
+}
+function unsubscribePaymentSettings() {
+  if (paymentRef) paymentRef.off();
+  paymentRef = null;
+}
+$("#paymentSettingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const upiId = $("#setUpiId").value.trim();
+  const payeeName = $("#setPayeeName").value.trim() || "Living Oils";
+  if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(upiId)) { alert("That doesn't look like a UPI ID. It should look like 9398149487@ptyes."); return; }
+  try {
+    await firebaseDb.ref("settings/payment").set({ upiId, payeeName: payeeName.slice(0, 60) });
+    showNotice("");
+    showToast("UPI settings saved 💳");
+  } catch (err) {
+    console.error("Could not save payment settings:", err);
+    showNotice("UPI settings were <strong>not saved</strong>. Publish the latest <strong>database.rules.json</strong> in the Firebase console, then try again.");
+  }
+});
+
+
 // Delivery charge and minimum order, read by the shop from /settings/delivery.
 const deliveryFields = { deliveryCharge: "#setDeliveryCharge", freeDeliveryAbove: "#setFreeAbove", minOrder: "#setMinOrder" };
 let deliveryRef = null;
@@ -826,12 +1015,14 @@ window.addEventListener("DOMContentLoaded", () => {
       subscribeOrders();
       subscribeProducts();
       subscribeDeliverySettings();
+      subscribePaymentSettings();
       updateAlertsCard();
     } else {
       $("#adminWho").textContent = "Orders, products & prices";
       unsubscribeOrders();
       unsubscribeProducts();
       unsubscribeDeliverySettings();
+      unsubscribePaymentSettings();
       showNotice("");
       setView("login");
     }

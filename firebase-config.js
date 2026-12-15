@@ -172,10 +172,11 @@ function getMyOrders() {
 function setMyOrders(list) {
   try { localStorage.setItem(MY_ORDERS_KEY, JSON.stringify(list)); } catch (e) { /* storage full or blocked */ }
 }
-function updateMyOrderStatus(orderId, status) {
+// changes: { status } and/or { paid }
+function updateMyOrderStatus(orderId, changes) {
   const list = getMyOrders();
   const o = list.find(x => x.id === orderId);
-  if (o && o.status !== status) { o.status = status; setMyOrders(list); }
+  if (o) { Object.assign(o, typeof changes === "string" ? { status: changes } : changes); setMyOrders(list); }
 }
 
 /**
